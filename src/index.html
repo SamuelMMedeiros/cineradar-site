@@ -1,11 +1,29 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-theme="escuro">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>CineRadar — Filmes, Séries e Animes</title>
-<meta name="description" content="Acompanhe filmes, séries e animes: status, notas, progresso, capas e sinopses." />
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https: data:; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self' https://raw.githubusercontent.com https://graphql.anilist.co https://api.jikan.moe https://api.tvmaze.com https://pt.wikipedia.org https://*.supabase.co wss://*.supabase.co; script-src 'self' https://cdn.jsdelivr.net;" />
+<title>CineRadar — Acompanhe Filmes, Séries e Animes</title>
+<meta name="description" content="Organize filmes, séries e animes em um só lugar: status, notas, progresso de episódios, capas e sinopses, com sincronização na sua conta." />
+<meta name="robots" content="index,follow,max-image-preview:large" />
+<meta name="author" content="CineRadar" />
+<meta name="theme-color" content="#36279C" />
+<link rel="canonical" href="https://cineradar-site.netlify.app/" />
+<link rel="icon" href="./og.svg" type="image/svg+xml" />
+<meta property="og:type" content="website" />
+<meta property="og:locale" content="pt_BR" />
+<meta property="og:site_name" content="CineRadar" />
+<meta property="og:title" content="CineRadar — Acompanhe Filmes, Séries e Animes" />
+<meta property="og:description" content="Status, notas, progresso, capas e sinopses dos seus filmes, séries e animes em um painel simples e sincronizado." />
+<meta property="og:url" content="https://cineradar-site.netlify.app/" />
+<meta property="og:image" content="https://cineradar-site.netlify.app/og.svg" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="CineRadar — Acompanhe Filmes, Séries e Animes" />
+<meta name="twitter:description" content="Organize o que você quer assistir, está assistindo e já assistiu." />
+<meta name="twitter:image" content="https://cineradar-site.netlify.app/og.svg" />
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"CineRadar","url":"https://cineradar-site.netlify.app/","applicationCategory":"EntertainmentApplication","operatingSystem":"Web","inLanguage":"pt-BR","description":"Painel para acompanhar filmes, séries e animes com status, notas, progresso, capas e sinopses.","offers":{"@type":"Offer","price":"0","priceCurrency":"BRL"}}</script>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; img-src 'self' https: data:; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://raw.githubusercontent.com https://graphql.anilist.co https://api.jikan.moe https://api.tvmaze.com https://pt.wikipedia.org https://*.supabase.co wss://*.supabase.co; script-src 'self' https://cdn.jsdelivr.net; upgrade-insecure-requests" />
+<script src="./theme-init.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
@@ -18,7 +36,9 @@
     <div class="actions">
       <button id="btn-pick" class="pill cta" type="button">O que assistir?</button>
       <button id="btn-add" class="pill sec" type="button">+ Adicionar título</button>
+      <button id="btn-theme" class="pill sec" type="button" aria-pressed="false" aria-label="Alternar para tema claro">☀️ Tema claro</button>
       <button id="btn-auth" class="pill sec" type="button">Entrar</button>
+      <button id="btn-profile" class="pill sec profile-btn" type="button" hidden aria-label="Abrir meu perfil"><span id="profile-avatar" class="avatar" aria-hidden="true">?</span><span id="profile-name">Meu perfil</span></button>
     </div>
   </header>
   <section class="stats" aria-label="Resumo">
@@ -34,26 +54,173 @@
     <select id="f-status" aria-label="Status"><option value="todos">Todos os status</option><option value="quero_assistir">Quero assistir</option><option value="assistindo">Assistindo</option><option value="ja_assisti">Já assisti</option><option value="abandonado">Abandonado</option></select>
     <select id="f-sort" aria-label="Ordenação"><option value="titulo">A–Z</option><option value="nota">Maior nota</option><option value="ano">Ano</option></select>
   </section>
-  <main id="grid" class="grid"></main>
+  <main><section aria-label="Catálogo"><h2 class="sr-only">Catálogo de filmes, séries e animes</h2><div id="grid" class="grid"></div></section></main>
   <div class="pager"><button id="btn-more" class="pill sec" type="button">Carregar mais</button><span id="pager-label"></span></div>
-  <footer><p>Catálogo: repositório pra-assistir · Capas/sinopses: AniList, Jikan, TVMaze e Wikipedia (APIs gratuitas, sem chave). Sem login, seus dados ficam neste aparelho; com login, sincronizam na sua conta.</p></footer>
+  <footer><p>Catálogo: repositório pra-assistir · Capas/sinopses: AniList, Jikan, TVMaze e Wikipedia (APIs gratuitas, sem chave). Sem login, seus dados ficam neste aparelho; com login, sincronizam na sua conta.</p><nav aria-label="Informações legais"><a href="./privacidade.html">Privacidade</a> · <a href="./termos.html">Termos de uso</a> · <a href="./sitemap.xml">Mapa do site</a></nav></footer>
 </div>
-<dialog id="dlg-auth">
-  <form method="dialog" class="dlg">
-    <h2>Entrar no CineRadar</h2>
-    <p id="auth-msg" class="muted"></p>
-    <button id="btn-google" class="pill cta wide" type="button">Entrar com Google</button>
-    <div class="sep">ou com e-mail</div>
-    <label>E-mail <input id="auth-email" type="email" autocomplete="email" /></label>
-    <label>Senha <input id="auth-pass" type="password" autocomplete="current-password" minlength="6" /></label>
-    <div class="row">
-      <button id="btn-login" class="pill sec" type="button">Entrar</button>
-      <button id="btn-signup" class="pill sec" type="button">Criar conta</button>
-      <button id="btn-logout" class="pill sec" type="button" hidden>Sair</button>
-      <button class="pill ghost" value="close">Fechar</button>
-    </div>
-  </form>
+
+<dialog id="dlg-auth" aria-labelledby="auth-title">
+  <div class="dlg">
+    <!-- Etapa: entrar -->
+    <section data-auth-view="login">
+      <h2 id="auth-title">Entrar no CineRadar</h2>
+      <p id="auth-msg" class="muted" role="status" aria-live="polite"></p>
+      <button id="btn-google" class="pill cta wide" type="button">Entrar com Google</button>
+      <div class="sep">ou com e-mail</div>
+      <form id="form-login" novalidate>
+        <label for="auth-email">E-mail <input id="auth-email" type="email" autocomplete="email" required /></label>
+        <label for="auth-pass">Senha <span class="pass-wrap"><input id="auth-pass" type="password" autocomplete="current-password" required /><button type="button" class="toggle-pass" data-toggle-pass="auth-pass" aria-label="Mostrar senha">Mostrar</button></span></label>
+        <label class="check"><input id="auth-remember" type="checkbox" checked /> Lembrar de mim neste aparelho</label>
+        <div class="row">
+          <button id="btn-login" class="pill cta" type="submit">Entrar</button>
+          <button id="btn-go-signup" class="pill sec" type="button">Criar conta</button>
+          <button class="pill ghost" type="button" data-close>Fechar</button>
+        </div>
+        <div class="row"><button id="btn-go-forgot" class="link-btn" type="button">Esqueci minha senha</button><button id="btn-go-resend" class="link-btn" type="button">Reenviar confirmação de cadastro</button></div>
+      </form>
+    </section>
+
+    <section data-auth-view="forgot" hidden>
+      <h2>Recuperar senha</h2>
+      <p class="muted">Informe seu e-mail. Se houver uma conta, enviaremos um link para criar uma nova senha.</p>
+      <p id="forgot-msg" class="muted" role="status" aria-live="polite"></p>
+      <form id="form-forgot" novalidate>
+        <label for="forgot-email">E-mail <input id="forgot-email" type="email" autocomplete="email" required /></label>
+        <div class="row"><button class="pill cta" type="submit">Enviar link</button><button class="pill ghost" type="button" data-go-login>Voltar</button></div>
+      </form>
+    </section>
+
+    <section data-auth-view="resend" hidden>
+      <h2>Confirmar cadastro</h2>
+      <p class="muted">Informe o e-mail usado no cadastro para reenviarmos o link de confirmação, se ele ainda for necessário.</p>
+      <p id="resend-msg" class="muted" role="status" aria-live="polite"></p>
+      <form id="form-resend" novalidate>
+        <label for="resend-email">E-mail <input id="resend-email" type="email" autocomplete="email" required /></label>
+        <div class="row"><button class="pill cta" type="submit">Reenviar confirmação</button><button class="pill ghost" type="button" data-go-login>Voltar</button></div>
+      </form>
+    </section>
+
+    <section data-auth-view="reset" hidden>
+      <h2>Criar nova senha</h2>
+      <p class="muted">Você abriu um link de recuperação. Defina uma nova senha forte para concluir.</p>
+      <p id="reset-msg" class="msg-error" role="alert" aria-live="polite"></p>
+      <form id="form-reset" novalidate>
+        <label for="reset-pass">Nova senha <span class="pass-wrap"><input id="reset-pass" type="password" autocomplete="new-password" minlength="8" required /><button type="button" class="toggle-pass" data-toggle-pass="reset-pass">Mostrar</button></span></label>
+        <div class="strength" aria-hidden="true"><span id="reset-strength"></span></div><p id="reset-strength-label" class="hint">Use 8+ caracteres, com letras e números.</p>
+        <label for="reset-pass2">Confirmar nova senha <input id="reset-pass2" type="password" autocomplete="new-password" minlength="8" required /></label>
+        <div class="row"><button class="pill cta" type="submit">Salvar nova senha</button></div>
+      </form>
+    </section>
+
+    <!-- Etapa 1 do cadastro: dados -->
+    <section data-auth-view="signup" hidden>
+      <h2>Criar conta</h2>
+      <ol class="steps" aria-label="Progresso do cadastro"><li aria-current="step">1. Dados</li><li>2. Conferir</li><li>3. Pronto</li></ol><p class="muted">Preencha seus dados. No próximo passo você confere tudo antes de criar.</p>
+      <p id="signup-msg" class="msg-error" role="alert" aria-live="polite"></p>
+      <form id="form-signup" novalidate>
+        <label for="su-name">Nome de exibição <input id="su-name" type="text" autocomplete="name" maxlength="60" required placeholder="Como quer ser chamado" aria-describedby="err-su-name" /></label><p class="field-error" id="err-su-name" aria-live="polite"></p>
+        <label for="su-email">E-mail <input id="su-email" type="email" autocomplete="email" required aria-describedby="err-su-email" /></label><p class="field-error" id="err-su-email" aria-live="polite"></p>
+        <label for="su-pass">Senha <span class="pass-wrap"><input id="su-pass" type="password" autocomplete="new-password" minlength="8" required aria-describedby="su-pass-hint err-su-pass" /><button type="button" class="toggle-pass" data-toggle-pass="su-pass">Mostrar</button></span></label>
+        <div class="strength" aria-hidden="true"><span id="su-strength"></span></div>
+        <p id="su-pass-hint" class="hint">Use 8+ caracteres, com letras e números. Evite senhas usadas em outros sites.</p><p class="field-error" id="err-su-pass" aria-live="polite"></p>
+        <label for="su-pass2">Confirmar senha <input id="su-pass2" type="password" autocomplete="new-password" minlength="8" required aria-describedby="err-su-pass2" /></label><p class="field-error" id="err-su-pass2" aria-live="polite"></p>
+        <label class="check"><input id="su-terms" type="checkbox" required /> Li e aceito os <a href="./termos.html" target="_blank" rel="noopener">Termos de uso</a> e a <a href="./privacidade.html" target="_blank" rel="noopener">Política de privacidade</a>.</label><p class="field-error" id="err-su-terms" aria-live="polite"></p>
+        <div class="row">
+          <button class="pill cta" type="submit">Revisar dados</button>
+          <button id="btn-back-login" class="pill ghost" type="button">Já tenho conta</button>
+          <button class="pill ghost" type="button" data-close>Fechar</button>
+        </div>
+        
+      </form>
+    </section>
+
+
+
+
+    <!-- Etapa 2 do cadastro: confirmacao -->
+    <section data-auth-view="confirm" hidden>
+      <h2>Confirmar seus dados</h2>
+      <ol class="steps" aria-label="Progresso do cadastro"><li>1. Dados</li><li aria-current="step">2. Conferir</li><li>3. Pronto</li></ol><p class="muted">Confira se está tudo certo antes de criar a conta.</p>
+      <dl class="confirm-list">
+        <div><dt>Nome de exibição</dt><dd id="cf-name">—</dd></div>
+        <div><dt>E-mail</dt><dd id="cf-email">—</dd></div>
+        <div><dt>Senha</dt><dd id="cf-pass" aria-label="Senha oculta">••••••••</dd></div>
+      </dl>
+      <p id="confirm-msg" class="msg-error" role="alert" aria-live="polite"></p>
+      <div class="row">
+        <button id="btn-confirm-signup" class="pill cta" type="button">Confirmar e criar conta</button>
+        <button id="btn-back-signup" class="pill sec" type="button">Voltar e corrigir</button>
+      </div>
+    </section>
+
+    <!-- Etapa 3: sucesso -->
+    <section data-auth-view="success" hidden>
+      <ol class="steps" aria-label="Progresso do cadastro"><li>1. Dados</li><li>2. Conferir</li><li aria-current="step">3. Pronto</li></ol><h2>Quase lá! 🎉</h2>
+      <p id="success-msg" class="muted" role="status"></p>
+      <div class="row">
+        <button id="btn-success-login" class="pill cta" type="button">Ir para entrar</button>
+        <button class="pill ghost" type="button" data-close>Fechar</button>
+      </div>
+    </section>
+  </div>
 </dialog>
+
+<dialog id="dlg-profile" aria-labelledby="profile-title">
+  <div class="dlg">
+    <div class="profile-head">
+      <span id="pf-avatar" class="avatar big" aria-hidden="true">?</span>
+      <div><h2 id="profile-title">Meu perfil</h2><p id="pf-email-label" class="muted">—</p></div>
+    </div>
+    <p id="profile-msg" class="muted" role="status" aria-live="polite"></p>
+
+    <form id="form-profile-name" class="profile-block" novalidate>
+      <h3>Dados pessoais</h3>
+      <label for="pf-name">Nome de exibição <input id="pf-name" type="text" autocomplete="name" maxlength="60" /></label>
+      <button class="pill sec" type="submit">Salvar nome</button>
+    </form>
+
+    <form id="form-profile-email" class="profile-block" novalidate>
+      <h3>E-mail da conta</h3>
+      <label for="pf-email">E-mail <input id="pf-email" type="email" autocomplete="email" /></label>
+      <p class="hint">Ao trocar, enviamos um link de confirmação; o e-mail novo só vale depois de confirmar.</p>
+      <button class="pill sec" type="submit">Trocar e-mail</button>
+    </form>
+
+    <form id="form-profile-pass" class="profile-block" novalidate>
+      <h3>Senha</h3>
+      <label for="pf-pass">Nova senha <span class="pass-wrap"><input id="pf-pass" type="password" autocomplete="new-password" minlength="8" /><button type="button" class="toggle-pass" data-toggle-pass="pf-pass">Mostrar</button></span></label>
+      <div class="strength" aria-hidden="true"><span id="pf-strength"></span></div><p id="pf-strength-label" class="hint">Use 8+ caracteres, com letras e números.</p>
+      <label for="pf-pass2">Confirmar nova senha <input id="pf-pass2" type="password" autocomplete="new-password" minlength="8" /></label>
+      <button class="pill sec" type="submit">Trocar senha</button>
+    </form>
+
+    <fieldset class="profile-block">
+      <legend><h3>Preferências</h3></legend>
+      <label for="pf-theme">Tema
+        <select id="pf-theme">
+          <option value="escuro">Escuro</option>
+          <option value="claro">Claro</option>
+        </select>
+      </label>
+    </fieldset>
+
+    <section class="profile-block" aria-labelledby="data-title">
+      <h3 id="data-title">Meus dados e privacidade</h3>
+      <p class="hint">Baixe uma cópia dos títulos, status, notas e progresso salvos na sua conta.</p>
+      <button id="btn-export-data" class="pill sec" type="button">Exportar meus dados (JSON)</button>
+      <hr />
+      <p class="hint"><strong>Excluir conta:</strong> apaga seus dados do CineRadar neste serviço e encerra a sessão. Para confirmar, digite EXCLUIR.</p>
+      <label for="delete-confirm">Confirmação <input id="delete-confirm" type="text" autocomplete="off" placeholder="EXCLUIR" /></label>
+      <button id="btn-delete-account" class="pill danger" type="button">Excluir meus dados e conta</button>
+    </section>
+
+    <div class="row">
+      <button id="btn-logout" class="pill sec" type="button">Sair da conta</button>
+      <button class="pill ghost" type="button" data-close>Fechar</button>
+    </div>
+  </div>
+</dialog>
+
 <dialog id="dlg-add">
   <form method="dialog" class="dlg">
     <h2>Adicionar título</h2>

@@ -8,6 +8,14 @@ const norm = s => String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").
 const slug = s => norm(s).replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"") || "titulo";
 const $ = id => document.getElementById(id);
 const load = (k,d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+const cleanText = (v,max=2000) => String(v??"").replace(/[\u0000-\u001F\u007F]/g," ").trim().slice(0,max);
+const safePoster = v => { try { const u=new URL(String(v||"")); return u.protocol==="https:" ? u.href : null; } catch { return null; } };
+const emailOk = v => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(v||"").trim());
+function passwordScore(v){ let n=0; if(v.length>=8)n++; if(v.length>=12)n++; if(/[a-z]/.test(v)&&/[A-Z]/.test(v))n++; if(/\d/.test(v))n++; if(/[^A-Za-z0-9]/.test(v))n++; return Math.min(n,5); }
+function passwordOk(v){ return v.length>=8 && /[A-Za-z]/.test(v) && /\d/.test(v); }
+function paintStrength(inputId,barId,labelId){ const v=$(inputId)?.value||"",score=passwordScore(v),bar=$(barId);
+  if(bar){ bar.style.width=(score*20)+"%"; bar.dataset.score=String(score); }
+  const label=labelId?$(labelId):null; if(label) label.textContent=v?`Força da senha: ${["muito fraca","fraca","razoável","boa","forte","excelente"][score]}. Use 8+ caracteres, com letras e números.`:"Use 8+ caracteres, com letras e números."; }
 
 let items = [], user = null, supabase = null, shown = PAGE, filtered = [];
 let overrides = load(KEY_OV, {});
@@ -16,6 +24,26 @@ let metaCache = load(KEY_META, {});
 function banner(msg){ const el=$("banner"); el.textContent=msg; el.hidden=!msg; }
 function saveLocal(){ localStorage.setItem(KEY_OV, JSON.stringify(overrides)); }
 function saveMeta(){ try{ localStorage.setItem(KEY_META, JSON.stringify(metaCache)); }catch{} }
+
+/* ---------- Tema claro/escuro ---------- */
+const KEY_THEME = "cineradar_theme";
+function currentTheme(){ return document.documentElement.dataset.theme === "claro" ? "claro" : "escuro"; }
+function applyTheme(theme, { save=true, syncProfile=true } = {}){
+  const t = theme === "claro" ? "claro" : "escuro";
+  document.documentElement.dataset.theme = t;
+  if (save) { try { localStorage.setItem(KEY_THEME, t); } catch {} }
+  const btn = $("btn-theme");
+  if (btn){
+    btn.textContent = t === "claro" ? "🌙 Tema escuro" : "☀️ Tema claro";
+    btn.setAttribute("aria-pressed", String(t === "claro"));
+    btn.setAttribute("aria-label", t === "claro" ? "Alternar para tema escuro" : "Alternar para tema claro");
+  }
+  const sel = $("pf-theme"); if (sel) sel.value = t;
+  if (syncProfile && supabase && user && user.user_metadata?.theme !== t){
+    supabase.auth.updateUser({ data: { theme: t } }).catch(()=>{});
+  }
+}
+
 
 function merged(item){
   const ov = overrides[item.id] || {}, meta = metaCache[item.id] || {};
@@ -40,15 +68,15 @@ async function persist(item){
     const { error } = await supabase.from("user_items").upsert({
       user_id:user.id, item_id:item.id, titulo:m.titulo, tipo:m.tipo, status:m.status,
       temporada:m.temporada, episodio:m.episodio, nota:m.nota, ano:m.ano,
-      generos:m.generos||[], sinopse:m.sinopse, poster:m.poster, custom:!!m.custom,
+      generos:(m.generos||[]).slice(0,12).map(g=>cleanText(g,60)), sinopse:cleanText(m.sinopse,4000)||null, poster:safePoster(m.poster), custom:!!m.custom,
       atualizado_em:new Date().toISOString()
     }, { onConflict:"user_id,item_id" });
-    if (error) banner("Salvo neste aparelho; sincronização falhou: "+error.message);
+    if (error) banner("Salvo neste aparelho; a sincronização falhou. Verifique sua conexão e entre novamente se persistir.");
   }
 }
 
 /* ---------- APIs gratuitas sem chave ---------- */
-const stripHtml = s => { const d=document.createElement("div"); d.innerHTML=s||""; return d.textContent.trim(); };
+const stripHtml = s => cleanText(new DOMParser().parseFromString(String(s||""),"text/html").body.textContent,4000);
 async function searchAniList(title){
   const q = `query($s:String){Page(perPage:5){media(search:$s,type:ANIME){title{romaji english} description(asHtml:false) genres seasonYear coverImage{large}}}}`;
   const r = await fetch("https://graphql.anilist.co",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({query:q,variables:{s:title}})});
@@ -76,33 +104,51 @@ async function searchWikipedia(title){
       ano:Number((p.extract||"").match(/filme de (\d{4})/)?.[1])||null,generos:[],
       sinopse:p.extract||null,poster:p.thumbnail?.source||null,fonte:"Wikipedia"}));
 }
+function sanitizeResults(list,tipo){ return (list||[]).map(r=>({titulo:cleanText(r.titulo,180),tipo:["filme","serie","anime","outro"].includes(r.tipo)?r.tipo:tipo,ano:Number.isInteger(r.ano)&&r.ano>1800&&r.ano<2200?r.ano:null,generos:(r.generos||[]).slice(0,12).map(g=>cleanText(g,60)),sinopse:cleanText(r.sinopse,4000)||null,poster:safePoster(r.poster),fonte:cleanText(r.fonte,40)})).filter(r=>r.titulo); }
 async function searchApis(tipo,title){
   try{
-    if(tipo==="anime"){ const a=await searchAniList(title); return a.length?a:await searchJikan(title); }
-    if(tipo==="serie") return await searchTVMaze(title);
-    if(tipo==="filme") return await searchWikipedia(title);
+    if(tipo==="anime"){ const a=await searchAniList(title); return sanitizeResults(a.length?a:await searchJikan(title),tipo); }
+    if(tipo==="serie") return sanitizeResults(await searchTVMaze(title),tipo);
+    if(tipo==="filme") return sanitizeResults(await searchWikipedia(title),tipo);
     const [a,b,c]=await Promise.allSettled([searchWikipedia(title),searchTVMaze(title),searchAniList(title)]);
-    return [a,b,c].flatMap(x=>x.status==="fulfilled"?x.value:[]).slice(0,5);
+    return sanitizeResults([a,b,c].flatMap(x=>x.status==="fulfilled"?x.value:[]).slice(0,5),tipo);
   }catch{ return []; }
 }
 
-/* Enriquecimento lazy dos cards visíveis, com cache */
-const enrichQueue = new Set();
+/* Enriquecimento lazy: concorrência limitada + cache persistente (positivo e negativo) */
+const enrichSeen = new Set();
+const enrichPending = [];
+let enrichActive = 0;
+const ENRICH_CONCURRENCY = 4;
+const ENRICH_TTL = 7*24*60*60*1000;
 const io = new IntersectionObserver(entries=>{
-  for(const e of entries){ if(e.isIntersecting){ io.unobserve(e.target); enrichCard(e.target); } }
-},{rootMargin:"200px"});
+  for(const e of entries){ if(e.isIntersecting){ io.unobserve(e.target); queueEnrich(e.target); } }
+},{rootMargin:"300px"});
+function queueEnrich(card){
+  const id=card.dataset.id; if(!id||enrichSeen.has(id)) return; enrichSeen.add(id);
+  enrichPending.push(card); pumpEnrich();
+}
+function pumpEnrich(){
+  while(enrichActive<ENRICH_CONCURRENCY && enrichPending.length){
+    const card=enrichPending.shift(); enrichActive++;
+    enrichCard(card).catch(()=>{}).finally(()=>{ enrichActive--; pumpEnrich(); });
+  }
+}
 async function enrichCard(card){
-  const id = card.dataset.id; if(!id || enrichQueue.has(id)) return; enrichQueue.add(id);
+  const id = card.dataset.id; if(!id) return;
   const item = items.find(i=>i.id===id); if(!item) return;
+  const cached = metaCache[id];
+  if(cached?.miss && Date.now()-(cached.checkedAt||0)<ENRICH_TTL) return;
   const m = merged(item); if(m.poster && m.sinopse) return;
   const res = await searchApis(m.tipo, m.titulo);
   const hit = res.find(r=>norm(r.titulo)===norm(m.titulo)) || res[0];
-  if(!hit) return;
-  metaCache[id] = { poster:hit.poster, sinopse:hit.sinopse, ano:hit.ano, generos:hit.generos };
+  if(!hit){ metaCache[id]={...(cached||{}),miss:true,checkedAt:Date.now()}; saveMeta(); return; }
+  metaCache[id] = { poster:safePoster(hit.poster), sinopse:cleanText(hit.sinopse,4000)||null, ano:hit.ano, generos:hit.generos, checkedAt:Date.now() };
   saveMeta();
-  const thumb = card.querySelector(".thumb"), syn = card.querySelector(".syn");
-  if(hit.poster && !thumb.querySelector("img")){ const img=document.createElement("img"); img.src=hit.poster; img.alt=m.titulo; img.loading="lazy"; thumb.prepend(img); }
+  const thumb = card.querySelector(".thumb"), syn = card.querySelector(".syn"), gen=card.querySelector(".genres");
+  if(hit.poster && thumb && !thumb.querySelector("img")){ const img=document.createElement("img"); img.src=safePoster(hit.poster); img.alt=`Capa de ${m.titulo}`; img.loading="lazy"; img.decoding="async"; img.referrerPolicy="no-referrer"; thumb.prepend(img); thumb.querySelector(".placeholder")?.remove(); }
   if(hit.sinopse && syn) syn.textContent = hit.sinopse;
+  if(hit.generos?.length && gen && !gen.textContent) gen.textContent=hit.generos.slice(0,3).join(" · ");
 }
 
 /* ---------- Render ---------- */
@@ -125,7 +171,7 @@ function computeFiltered(){
 function card(item){
   const el=document.createElement("article"); el.className="card"; el.dataset.id=item.id;
   const thumb=document.createElement("div"); thumb.className="thumb";
-  if(item.poster && /^https:\/\//.test(item.poster)){ const img=document.createElement("img"); img.src=item.poster; img.alt=item.titulo; img.loading="lazy"; thumb.appendChild(img); }
+  const poster=safePoster(item.poster); if(poster){ const img=document.createElement("img"); img.src=poster; img.alt=`Capa de ${item.titulo}`; img.loading="lazy"; img.decoding="async"; img.referrerPolicy="no-referrer"; thumb.appendChild(img); }
   else { const ph=document.createElement("div"); ph.className="placeholder"; ph.textContent="🎬"; thumb.appendChild(ph); }
   const kind=document.createElement("span"); kind.className="tag kind"; kind.textContent=item.tipo;
   const sel=document.createElement("select"); sel.className="status-select"; sel.setAttribute("aria-label",`Status de ${item.titulo}`);
@@ -134,7 +180,7 @@ function card(item){
   thumb.append(kind,sel);
   const body=document.createElement("div"); body.className="body";
   const h=document.createElement("h2"); h.textContent=item.titulo+(item.ano?` (${item.ano})`:"");
-  const syn=document.createElement("p"); syn.className="syn"; syn.textContent=item.sinopse||"Buscando sinopse…";
+  const syn=document.createElement("p"); syn.className="syn"; syn.textContent=cleanText(item.sinopse,600)||"Sinopse ainda não encontrada.";
   const gen=document.createElement("p"); gen.className="genres"; gen.textContent=(item.generos||[]).slice(0,3).join(" · ");
   const foot=document.createElement("div"); foot.className="foot";
   const stars=document.createElement("div"); stars.className="stars";
@@ -162,18 +208,65 @@ function render(reset=true){
 }
 
 /* ---------- Supabase Auth ---------- */
+function displayName(u){
+  return u?.user_metadata?.display_name || u?.user_metadata?.full_name || u?.user_metadata?.name
+    || (u?.email ? u.email.split("@")[0] : "Minha conta");
+}
+function authErrorPt(error){
+  const m = String(error?.message || error || "").toLowerCase();
+  if (m.includes("invalid login credentials")) return "E-mail ou senha incorretos. Confira e tente de novo.";
+  if (m.includes("email not confirmed")) return "Seu e-mail ainda não foi confirmado. Abra o link que enviamos para sua caixa de entrada e depois entre.";
+  if (m.includes("already registered") || m.includes("already been registered")) return "Não foi possível concluir o cadastro com esses dados. Se você já tem conta, tente entrar ou recuperar a senha.";
+  if (m.includes("password should be") || m.includes("weak password")) return "Senha muito curta ou fraca. Use 8+ caracteres, com letras e números.";
+  if (m.includes("rate limit") || m.includes("too many")) return "Muitas tentativas em pouco tempo. Aguarde alguns minutos e tente de novo.";
+  if (m.includes("provider is not enabled") || m.includes("unsupported provider")) return "Esse método de entrada ainda não está ativado. Use e-mail e senha por enquanto.";
+  if (m.includes("invalid email") || m.includes("unable to validate email")) return "Esse e-mail não parece válido. Confira a digitação.";
+  if (m.includes("network") || m.includes("failed to fetch")) return "Sem conexão com o servidor de contas. Verifique sua internet e tente de novo.";
+  if (m.includes("same password")) return "A nova senha precisa ser diferente da atual.";
+  return "Não foi possível concluir agora. Tente de novo em alguns instantes.";
+}
+function showAuthView(view){
+  document.querySelectorAll("[data-auth-view]").forEach(s => { s.hidden = s.dataset.authView !== view; });
+}
 async function initSupabase(){
   if(!SUPABASE_URL||!SUPABASE_ANON_KEY){ $("auth-msg").textContent="Login ainda não configurado neste deploy (falta preencher src/config.js). Modo visitante ativo."; return; }
   const { createClient } = await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm");
-  supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  const authStorage = {
+    getItem: k => localStorage.getItem(k) ?? sessionStorage.getItem(k),
+    setItem: (k,v) => { const remember=localStorage.getItem("cineradar_remember")!=="0";
+      (remember?localStorage:sessionStorage).setItem(k,v); (remember?sessionStorage:localStorage).removeItem(k); },
+    removeItem: k => { localStorage.removeItem(k); sessionStorage.removeItem(k); }
+  };
+  supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth:{ storage:authStorage, persistSession:true, autoRefreshToken:true, detectSessionInUrl:true } });
   const { data } = await supabase.auth.getSession();
   await setUser(data.session?.user||null);
-  supabase.auth.onAuthStateChange(async(_e,session)=> setUser(session?.user||null));
+  supabase.auth.onAuthStateChange(async(event,session)=>{
+    if(event==="PASSWORD_RECOVERY"){ showAuthView("reset"); if(!$("dlg-auth").open) $("dlg-auth").showModal(); }
+    if(event==="SIGNED_OUT") clearLocalUserData();
+    await setUser(session?.user||null);
+  });
+  if(new URLSearchParams(location.hash.replace(/^#/,"")).get("type")==="recovery"){ showAuthView("reset"); $("dlg-auth").showModal(); }
+}
+function clearLocalUserData(){
+  overrides={}; try{ localStorage.removeItem(KEY_OV); }catch{}
+  items=items.filter(i=>!i.custom);
+  render(false);
 }
 async function setUser(u){
   user=u;
-  $("btn-auth").textContent = u ? (u.email||"Minha conta") : "Entrar";
-  $("btn-logout").hidden = !u;
+  $("btn-auth").hidden = !!u;
+  $("btn-profile").hidden = !u;
+  if (u){
+    const name = displayName(u);
+    $("profile-name").textContent = name;
+    $("profile-avatar").textContent = name.trim().charAt(0).toUpperCase() || "?";
+    $("pf-avatar").textContent = name.trim().charAt(0).toUpperCase() || "?";
+    $("pf-email-label").textContent = u.email || "";
+    $("pf-name").value = u.user_metadata?.display_name || name;
+    $("pf-email").value = u.email || "";
+    const savedTheme = u.user_metadata?.theme;
+    if (savedTheme === "claro" || savedTheme === "escuro") applyTheme(savedTheme, { syncProfile:false });
+  }
   $("auth-msg").textContent = u ? `Logado como ${u.email}. Seus dados sincronizam nesta conta.` : "";
   if(u && supabase){
     const { data, error } = await supabase.from("user_items").select("*");
@@ -190,17 +283,169 @@ async function setUser(u){
   }
 }
 function needSupabase(){ if(!supabase){ banner("Login ainda não configurado neste deploy — modo visitante com dados neste aparelho."); return true; } return false; }
-$("btn-auth").addEventListener("click",()=>$("dlg-auth").showModal());
+function profileMsg(msg){ $("profile-msg").textContent = msg; }
+
+/* Abrir/fechar dialogos */
+document.querySelectorAll("[data-close]").forEach(b =>
+  b.addEventListener("click", () => b.closest("dialog")?.close()));
+$("btn-auth").addEventListener("click",()=>{ showAuthView("login"); $("dlg-auth").showModal(); });
+$("btn-profile").addEventListener("click",()=>{ if(user){ profileMsg(""); $("dlg-profile").showModal(); } });
+$("btn-theme").addEventListener("click",()=> applyTheme(currentTheme()==="claro" ? "escuro" : "claro"));
+
+/* Entrar */
 $("btn-google").addEventListener("click",async()=>{ if(needSupabase())return;
   const { error } = await supabase.auth.signInWithOAuth({provider:"google",options:{redirectTo:location.href}});
-  if(error) $("auth-msg").textContent="Google: "+error.message; });
-$("btn-login").addEventListener("click",async()=>{ if(needSupabase())return;
-  const { error } = await supabase.auth.signInWithPassword({email:$("auth-email").value,password:$("auth-pass").value});
-  $("auth-msg").textContent = error ? error.message : "Login feito!"; if(!error) $("dlg-auth").close(); });
-$("btn-signup").addEventListener("click",async()=>{ if(needSupabase())return;
-  const { error } = await supabase.auth.signUp({email:$("auth-email").value,password:$("auth-pass").value});
-  $("auth-msg").textContent = error ? error.message : "Conta criada! Se pedirmos confirmação, verifique seu e-mail e depois entre."; });
-$("btn-logout").addEventListener("click",async()=>{ if(supabase) await supabase.auth.signOut(); $("dlg-auth").close(); });
+  if(error) $("auth-msg").textContent = authErrorPt(error); });
+$("form-login").addEventListener("submit",async(e)=>{ e.preventDefault(); if(needSupabase())return;
+  const email=$("auth-email").value.trim(), password=$("auth-pass").value;
+  try{ localStorage.setItem("cineradar_remember",$("auth-remember").checked?"1":"0"); }catch{}
+  if(!email || !password){ $("auth-msg").textContent="Preencha e-mail e senha para entrar."; return; }
+  const { error } = await supabase.auth.signInWithPassword({email,password});
+  $("auth-msg").textContent = error ? authErrorPt(error) : "Login feito!";
+  if(!error) $("dlg-auth").close(); });
+
+/* Cadastro em etapas: dados -> confirmacao -> sucesso */
+let pendingSignup = null;
+$("btn-go-signup").addEventListener("click",()=>{ $("signup-msg").textContent=""; showAuthView("signup"); $("su-name").focus(); });
+$("btn-back-login").addEventListener("click",()=> showAuthView("login"));
+$("form-signup").addEventListener("submit",(e)=>{
+  e.preventDefault();
+  const name=$("su-name").value.trim(), email=$("su-email").value.trim();
+  const pass=$("su-pass").value, pass2=$("su-pass2").value;
+  const fail = m => { $("signup-msg").textContent=m; };
+  validateSignupField("su-name"); validateSignupField("su-email"); validateSignupField("su-pass"); validateSignupField("su-pass2"); validateSignupField("su-terms");
+  if(name.length < 2) return fail("Confira o nome de exibição.");
+  if(!emailOk(email)) return fail("Confira o e-mail informado.");
+  if(!passwordOk(pass)) return fail("A senha precisa ter 8+ caracteres, com letras e números.");
+  if(pass !== pass2) return fail("As senhas não conferem.");
+  if(!$("su-terms").checked) return fail("Para criar a conta, aceite os Termos e a Política de privacidade.");
+  pendingSignup = { name, email, password: pass };
+  $("cf-name").textContent = name;
+  $("cf-email").textContent = email;
+  $("cf-pass").textContent = "•".repeat(Math.min(pass.length, 16));
+  $("confirm-msg").textContent = "";
+  showAuthView("confirm");
+  $("btn-confirm-signup").focus();
+});
+$("btn-back-signup").addEventListener("click",()=> showAuthView("signup"));
+$("btn-confirm-signup").addEventListener("click",async()=>{
+  if(!pendingSignup) return showAuthView("signup");
+  if(needSupabase()) return;
+  const btn=$("btn-confirm-signup"); btn.disabled=true; btn.textContent="Criando conta…";
+  const { data, error } = await supabase.auth.signUp({
+    email: pendingSignup.email, password: pendingSignup.password,
+    options: { data: { display_name: pendingSignup.name, theme: currentTheme() } }
+  });
+  btn.disabled=false; btn.textContent="Confirmar e criar conta";
+  if(error){ $("confirm-msg").textContent = authErrorPt(error); return; }
+  const needsConfirm = !data.session;
+  $("success-msg").textContent = needsConfirm
+    ? `Se o cadastro foi aceito, enviamos um link de confirmação para ${pendingSignup.email}. Abra o e-mail (confira também spam/lixo eletrônico), confirme e depois volte para entrar. Se já tinha conta, use Entrar ou Esqueci minha senha.`
+    : `Bem-vindo(a), ${pendingSignup.name}! Sua conta já está ativa e você já entrou.`;
+  $("btn-success-login").textContent = needsConfirm ? "Ir para entrar" : "Começar a usar";
+  pendingSignup = null;
+  showAuthView("success");
+});
+$("btn-success-login").addEventListener("click",()=>{
+  if(user) $("dlg-auth").close(); else showAuthView("login");
+});
+
+/* Perfil: modificar os proprios dados */
+$("form-profile-name").addEventListener("submit",async(e)=>{ e.preventDefault(); if(needSupabase()||!user)return;
+  const name=$("pf-name").value.trim();
+  if(name.length < 2) return profileMsg("Informe um nome com pelo menos 2 caracteres.");
+  const { data, error } = await supabase.auth.updateUser({ data: { display_name: name } });
+  if(error) return profileMsg(authErrorPt(error));
+  await setUser(data.user); profileMsg("Nome atualizado! ✅"); });
+$("form-profile-email").addEventListener("submit",async(e)=>{ e.preventDefault(); if(needSupabase()||!user)return;
+  const email=$("pf-email").value.trim();
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return profileMsg("Informe um e-mail válido.");
+  if(email === user.email) return profileMsg("Esse já é o e-mail atual da sua conta.");
+  const { error } = await supabase.auth.updateUser({ email });
+  profileMsg(error ? authErrorPt(error)
+    : `Enviamos um link de confirmação para ${email}. O e-mail novo só passa a valer depois que você confirmar pelo link.`); });
+$("form-profile-pass").addEventListener("submit",async(e)=>{ e.preventDefault(); if(needSupabase()||!user)return;
+  const pass=$("pf-pass").value, pass2=$("pf-pass2").value;
+  if(!passwordOk(pass)) return profileMsg("A nova senha precisa ter 8+ caracteres, com letras e números.");
+  if(pass !== pass2) return profileMsg("As senhas não conferem. Digite a mesma senha nos dois campos.");
+  const { error } = await supabase.auth.updateUser({ password: pass });
+  if(error) return profileMsg(authErrorPt(error));
+  $("pf-pass").value=""; $("pf-pass2").value="";
+  profileMsg("Senha trocada com sucesso! ✅"); });
+$("pf-theme").addEventListener("change",()=> applyTheme($("pf-theme").value));
+$("btn-logout").addEventListener("click",async()=>{
+  if(supabase) await supabase.auth.signOut();
+  clearLocalUserData(); await setUser(null);
+  $("dlg-profile").close(); banner("Você saiu da conta e os dados pessoais foram removidos deste aparelho. Modo visitante ativo."); });
+
+
+/* ---------- Fluxos completos de conta ---------- */
+function validateSignupField(id){
+  const el=$(id), err=$("err-"+id); if(!el||!err) return true;
+  let msg="";
+  if(id==="su-name" && el.value.trim().length<2) msg="Use pelo menos 2 caracteres.";
+  if(id==="su-email" && el.value && !emailOk(el.value)) msg="E-mail inválido. Confira a digitação.";
+  if(id==="su-pass" && el.value && !passwordOk(el.value)) msg="Use 8+ caracteres, com letras e números.";
+  if(id==="su-pass2" && el.value && el.value!==$("su-pass").value) msg="As senhas não conferem.";
+  if(id==="su-terms" && !el.checked) msg="Aceite os Termos e a Privacidade para continuar.";
+  err.textContent=msg; el.setAttribute("aria-invalid",String(!!msg)); return !msg;
+}
+for(const id of ["su-name","su-email","su-pass","su-pass2","su-terms"]){
+  $(id)?.addEventListener("input",()=>{ validateSignupField(id); if(id==="su-pass"){ paintStrength("su-pass","su-strength","su-pass-hint"); validateSignupField("su-pass2"); } });
+  $(id)?.addEventListener("change",()=>validateSignupField(id));
+}
+$("pf-pass")?.addEventListener("input",()=>paintStrength("pf-pass","pf-strength","pf-strength-label"));
+$("reset-pass")?.addEventListener("input",()=>paintStrength("reset-pass","reset-strength","reset-strength-label"));
+document.querySelectorAll("[data-toggle-pass]").forEach(btn=>btn.addEventListener("click",()=>{
+  const input=$(btn.dataset.togglePass); if(!input) return;
+  const show=input.type==="password"; input.type=show?"text":"password";
+  btn.textContent=show?"Ocultar":"Mostrar"; btn.setAttribute("aria-label",show?"Ocultar senha":"Mostrar senha"); input.focus();
+}));
+document.querySelectorAll("[data-go-login]").forEach(b=>b.addEventListener("click",()=>showAuthView("login")));
+$("btn-go-forgot")?.addEventListener("click",()=>{ $("forgot-email").value=$("auth-email").value; showAuthView("forgot"); $("forgot-email").focus(); });
+$("btn-go-resend")?.addEventListener("click",()=>{ $("resend-email").value=$("auth-email").value; showAuthView("resend"); $("resend-email").focus(); });
+$("form-forgot")?.addEventListener("submit",async(e)=>{ e.preventDefault(); if(needSupabase())return;
+  const email=$("forgot-email").value.trim();
+  if(!emailOk(email)){ $("forgot-msg").textContent="Informe um e-mail válido."; return; }
+  await supabase.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});
+  $("forgot-msg").textContent="Se houver uma conta com esse e-mail, enviaremos um link de recuperação. Confira também spam/lixo eletrônico.";
+});
+$("form-resend")?.addEventListener("submit",async(e)=>{ e.preventDefault(); if(needSupabase())return;
+  const email=$("resend-email").value.trim();
+  if(!emailOk(email)){ $("resend-msg").textContent="Informe um e-mail válido."; return; }
+  await supabase.auth.resend({type:"signup",email,options:{emailRedirectTo:location.origin+location.pathname}});
+  $("resend-msg").textContent="Se a confirmação ainda for necessária, reenviamos o link. Confira também spam/lixo eletrônico.";
+});
+$("form-reset")?.addEventListener("submit",async(e)=>{ e.preventDefault(); if(needSupabase())return;
+  const pass=$("reset-pass").value,pass2=$("reset-pass2").value;
+  if(!passwordOk(pass)){ $("reset-msg").textContent="Use 8+ caracteres, com letras e números."; return; }
+  if(pass!==pass2){ $("reset-msg").textContent="As senhas não conferem."; return; }
+  const {error}=await supabase.auth.updateUser({password:pass});
+  if(error){ $("reset-msg").textContent=authErrorPt(error); return; }
+  $("reset-pass").value=""; $("reset-pass2").value="";
+  history.replaceState(null,"",location.pathname);
+  $("dlg-auth").close(); banner("Senha atualizada com sucesso. Você já está na sua conta.");
+});
+$("btn-export-data")?.addEventListener("click",async()=>{
+  if(!user){ profileMsg("Entre na conta para exportar seus dados."); return; }
+  let rows=Object.entries(overrides).map(([item_id,v])=>({item_id,...v}));
+  if(supabase){ const {data,error}=await supabase.from("user_items").select("*").eq("user_id",user.id);
+    if(!error&&data) rows=data; }
+  const payload={exportado_em:new Date().toISOString(),conta:{nome:displayName(user),email:user.email},itens:rows};
+  const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="cineradar-meus-dados.json"; a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000); profileMsg("Arquivo com seus dados gerado. ✅");
+});
+$("btn-delete-account")?.addEventListener("click",async()=>{
+  if(!user||needSupabase()) return;
+  if($("delete-confirm").value.trim()!=="EXCLUIR"){ profileMsg("Digite EXCLUIR para confirmar a exclusão."); return; }
+  const btn=$("btn-delete-account"); btn.disabled=true; btn.textContent="Excluindo…";
+  const {error}=await supabase.from("user_items").delete().eq("user_id",user.id);
+  if(error){ btn.disabled=false; btn.textContent="Excluir meus dados e conta"; profileMsg("Não foi possível excluir agora. Tente de novo em instantes."); return; }
+  await supabase.auth.signOut(); clearLocalUserData(); await setUser(null);
+  $("dlg-profile").close();
+  banner("Seus dados do CineRadar foram apagados e a sessão encerrada. A remoção definitiva do registro de login é concluída pelo administrador do serviço.");
+});
 
 /* ---------- Adicionar título ---------- */
 $("btn-add").addEventListener("click",()=>$("dlg-add").showModal());
@@ -223,7 +468,7 @@ $("btn-search-api").addEventListener("click",async()=>{
   if(!res.length){ box.textContent="Nada encontrado nas APIs gratuitas. Adicione manualmente."; return; }
   for(const r of res){
     const b=document.createElement("button"); b.type="button"; b.className="result";
-    if(r.poster){ const img=document.createElement("img"); img.src=r.poster; img.alt=""; b.appendChild(img); }
+    const rp=safePoster(r.poster); if(rp){ const img=document.createElement("img"); img.src=rp; img.alt=`Capa de ${r.titulo}`; img.loading="lazy"; img.decoding="async"; img.referrerPolicy="no-referrer"; b.appendChild(img); }
     const span=document.createElement("span"); span.textContent=`${r.titulo}${r.ano?` (${r.ano})`:""} · ${r.fonte}`;
     b.appendChild(span); b.addEventListener("click",()=>addTitle(r)); box.appendChild(b);
   }
@@ -250,7 +495,8 @@ $("btn-pick").addEventListener("click",()=>{
     for(const [id,ov] of Object.entries(overrides))
       if(ov.custom && !items.some(i=>i.id===id)) items.unshift({id,titulo:ov.titulo,tipo:ov.tipo,custom:true});
     $("sync-label").textContent=`Catálogo pra-assistir · ${items.length} títulos`;
-  }catch(e){ banner("Não foi possível carregar o catálogo agora: "+e.message); }
+  }catch(e){ banner("Não foi possível carregar o catálogo agora. Verifique sua conexão e recarregue a página."); }
+  applyTheme(currentTheme(), { save:false, syncProfile:false });
   render();
   initSupabase().catch(e=>console.warn(e));
 })();

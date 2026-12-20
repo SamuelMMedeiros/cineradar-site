@@ -36,3 +36,53 @@ O **CineRadar** é um painel web estático (HTML/CSS/JS) para acompanhamento pes
 - Capas/sinopses dos títulos existentes: enriquecimento preguiçoso dos cards visíveis, com cache.
 - Hospedagem: Netlify (publish `src/`). O workflow semanal antigo tentava empurrar para outro
   repositório com o token padrão (sem permissão) e foi desativado; o enriquecimento agora é no cliente.
+
+## 6. Atualização 20/12/2026 — fluxo de telas, perfil e temas
+- **Cadastro em etapas** (`#dlg-auth`, visões `login → signup → confirm → success`):
+  formulário com nome de exibição, e-mail, senha e confirmação de senha (validação em
+  pt-BR); **tela de confirmação** mostrando nome e e-mail digitados e a senha mascarada,
+  com "Voltar e corrigir" (mantém os dados) e "Confirmar e criar conta" — só então chama
+  `supabase.auth.signUp` com `display_name` e tema nos metadados. Sucesso avisa para
+  confirmar o e-mail quando o Supabase exige (sem sessão imediata). Erros traduzidos e
+  amigáveis (`authErrorPt`), sem expor detalhes internos.
+- **Perfil / Meus dados** (`#dlg-profile`): visível só logado, pelo botão no cabeçalho com
+  avatar de inicial + nome; visitante vê "Entrar". Permite trocar nome de exibição
+  (`user_metadata.display_name`), trocar e-mail (`auth.updateUser({email})` — vale só após
+  confirmar pelo link enviado ao novo e-mail), trocar senha (nova + confirmação), escolher
+  o tema e sair da conta.
+- **Tema claro/escuro**: alternador no cabeçalho (`#btn-theme`, `aria-pressed`) e seletor no
+  perfil. Preferência em `localStorage` (`cineradar_theme`) e, logado, em
+  `user_metadata.theme` (aplicada ao entrar). Primeira visita respeita `prefers-color-scheme`.
+  `src/theme-init.js` (script externo, compatível com a CSP) define `data-theme` antes da
+  pintura, sem flash. Tema claro derivado da identidade: fundo `#F2F0FF`, texto `#261A75`,
+  cards brancos, mesmos `#5E5AFD`/`#38688A`/`#BAF1BD` de suporte/destaque; contraste dos
+  textos principais acima de AA (≥ 6,6:1 medido).
+
+## 7. Atualização 20/12/2026 — segurança, SEO e fluxo de conta completo
+- **Referências consultadas no GitHub** (sem instalar código de terceiros): OWASP
+  CheatSheetSeries (CSP, HTTP Headers, Authentication), skills públicas de Supabase/RLS
+  (RLS como camada de autorização, políticas por operação, índices em `user_id`,
+  `service_role` nunca no cliente), skills de SEO técnico (crawlability, canonical,
+  sitemap/robots, JSON-LD) e skills/modelos LGPD (art. 9º e direitos do art. 18).
+- **Headers/CSP** (`netlify.toml`): CSP restritiva liberando só catálogo
+  (`raw.githubusercontent.com`), Supabase, AniList, Jikan, TVMaze, Wikipedia, fontes do
+  Google e o CDN do Supabase JS; HSTS, `nosniff`, `Referrer-Policy`, `Permissions-Policy`,
+  COOP/CORP e `frame-ancestors 'none'`.
+- **XSS/dados externos:** `textContent` em toda renderização, HTML de sinopse convertido
+  em texto via `DOMParser`, capas validadas (somente HTTPS), textos truncados e
+  `referrerPolicy=no-referrer` nas capas.
+- **Conta:** indicador de etapas no cadastro, validação inline, aceite de Termos/Privacidade,
+  senha forte (8+ com letras e números) com medidor e mostrar/ocultar, erros genéricos que
+  não revelam se o e-mail existe, esqueci minha senha (link de recuperação abre tela de nova
+  senha), reenviar confirmação de cadastro, lembrar-me (sessão persistente ou só na aba),
+  exportar meus dados (JSON) e excluir dados/conta no perfil. Logout apaga os dados
+  pessoais locais do aparelho.
+- **Banco:** `supabase/schema.sql` reforçado com índice em `user_id`, `default auth.uid()`,
+  constraints de tamanho/progresso e capa HTTPS. A remoção definitiva do registro de login
+  (auth) exige operação administrativa (service_role/Edge Function) e não é feita pelo cliente.
+- **SEO/performance:** title/description, canonical, Open Graph/Twitter, JSON-LD
+  `WebApplication`, `src/robots.txt` + `src/sitemap.xml` na raiz publicada, alt nas capas,
+  lazy loading e enriquecimento com concorrência limitada (4) e cache persistente
+  positivo/negativo (7 dias) para não repetir buscas.
+- **Páginas legais:** `src/privacidade.html` e `src/termos.html` (URL de privacidade pronta
+  para publicar o app OAuth do Google), linkadas no rodapé e no cadastro.
