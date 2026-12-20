@@ -6,3 +6,7 @@
 *service_role*
 secrets/
 .DS_Store
+src/icons/*.png
+*.keystore
+*.jks
+*.apk
