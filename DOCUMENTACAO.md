@@ -121,3 +121,15 @@ O **CineRadar** é um painel web estático (HTML/CSS/JS) para acompanhamento pes
 - APK TWA (Bubblewrap) assinado, pacote `com.samuelmmedeiros.cineradar`,
   com `src/.well-known/assetlinks.json` para verificação de domínio.
   Keystore e senha ficam fora do repositório público.
+
+## Menu flutuante do perfil e correção da barra (20/12/2026)
+
+- Causa do botão "Entrar" visível junto do avatar logado: `.nav-btn` usa
+  `display:inline-flex`, que anulava o atributo `hidden`. Correção: regra
+  global `[hidden]{display:none !important}` e os dois botões começam ocultos
+  até a sessão Supabase resolver (sem flash do estado errado); falha de
+  configuração/rede cai para visitante mostrando só "Entrar".
+- Clique no avatar abre menu flutuante (`role=menu`, `aria-haspopup/expanded`)
+  com nome/e-mail, Meus dados, Editar perfil, tema, exportar dados e Sair;
+  fecha com clique fora, Esc ou após escolher; setas/Home/End navegam.
+- CSS/JS versionados (`?v=4`) para não prender cache antigo.

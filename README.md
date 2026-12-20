@@ -115,6 +115,9 @@ a versão mais nova, sem ficar preso numa versão velha em cache.
 - Senha forte (8+ caracteres, letras e números) com medidor de força,
   mostrar/ocultar senha, **lembrar-me**, **esqueci minha senha** e reenvio da
   confirmação de cadastro.
+- **Menu do perfil:** logado, a barra mostra só o seu avatar (sem botão
+  Entrar); tocar nele abre um menu flutuante com Meus dados, Editar perfil,
+  tema claro/escuro, exportar dados e Sair.
 - **Meu perfil:** troque nome de exibição, e-mail, senha e tema; exporte seus
   dados em JSON ou exclua dados/conta quando quiser.
 - **Visitante:** sem login, status, notas e progresso ficam só no seu aparelho
