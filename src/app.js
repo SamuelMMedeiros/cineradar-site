@@ -42,6 +42,7 @@ function applyTheme(theme, { save=true, syncProfile=true } = {}){
     btn.setAttribute("aria-label", t === "claro" ? "Alternar para tema escuro" : "Alternar para tema claro");
   }
   const sel = $("pf-theme"); if (sel) sel.value = t;
+  const menuTheme = $("menu-theme"); if (menuTheme) menuTheme.textContent = t === "claro" ? "Tema escuro" : "Tema claro";
   if (syncProfile && supabase && user && user.user_metadata?.theme !== t){
     supabase.auth.updateUser({ data: { theme: t } }).catch(()=>{});
   }
@@ -337,8 +338,10 @@ function showAuthView(view){
   document.querySelectorAll("[data-auth-view]").forEach(s => { s.hidden = s.dataset.authView !== view; });
 }
 async function initSupabase(){
-  if(!SUPABASE_URL||!SUPABASE_ANON_KEY){ $("auth-msg").textContent="Login ainda não configurado neste deploy (falta preencher src/config.js). Modo visitante ativo."; return; }
-  const { createClient } = await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm");
+  if(!SUPABASE_URL||!SUPABASE_ANON_KEY){ $("auth-msg").textContent="Login ainda não configurado neste deploy (falta preencher src/config.js). Modo visitante ativo."; await setUser(null); return; }
+  let createClient;
+  try{ ({ createClient } = await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm")); }
+  catch{ await setUser(null); return; }
   const authStorage = {
     getItem: k => localStorage.getItem(k) ?? sessionStorage.getItem(k),
     setItem: (k,v) => { const remember=localStorage.getItem("cineradar_remember")!=="0";
@@ -364,12 +367,16 @@ async function setUser(u){
   user=u;
   $("btn-auth").hidden = !!u;
   $("btn-profile").hidden = !u;
+  if(!u) closeProfileMenu();
   if (u){
     const name = displayName(u);
     $("profile-name").textContent = name;
     $("profile-avatar").textContent = name.trim().charAt(0).toUpperCase() || "?";
     $("pf-avatar").textContent = name.trim().charAt(0).toUpperCase() || "?";
     $("pf-email-label").textContent = u.email || "";
+    $("menu-avatar").textContent = name.trim().charAt(0).toUpperCase() || "?";
+    $("menu-name").textContent = name;
+    $("menu-email").textContent = u.email || "";
     $("pf-name").value = u.user_metadata?.display_name || name;
     $("pf-email").value = u.email || "";
     const savedTheme = u.user_metadata?.theme;
@@ -397,7 +404,30 @@ function profileMsg(msg){ $("profile-msg").textContent = msg; }
 document.querySelectorAll("[data-close]").forEach(b =>
   b.addEventListener("click", () => b.closest("dialog")?.close()));
 $("btn-auth").addEventListener("click",()=>{ showAuthView("login"); $("dlg-auth").showModal(); });
-$("btn-profile").addEventListener("click",()=>{ if(user){ profileMsg(""); $("dlg-profile").showModal(); } });
+/* Menu flutuante do perfil */
+function closeProfileMenu(){ const m=$("profile-menu"); if(m) m.hidden=true; $("btn-profile")?.setAttribute("aria-expanded","false"); }
+function openProfileMenu(){ const m=$("profile-menu"); if(!m||!user) return; m.hidden=false; $("btn-profile").setAttribute("aria-expanded","true");
+  m.querySelector(".profile-menu-item")?.focus(); }
+$("btn-profile").addEventListener("click",(e)=>{ e.stopPropagation(); if(!user) return;
+  $("profile-menu").hidden ? openProfileMenu() : closeProfileMenu(); });
+document.addEventListener("click",(e)=>{ if(!$("profile-menu").hidden && !e.target.closest(".profile-menu-wrap")) closeProfileMenu(); });
+document.addEventListener("keydown",(e)=>{ if(e.key==="Escape" && !$("profile-menu").hidden){ closeProfileMenu(); $("btn-profile").focus(); } });
+$("profile-menu").addEventListener("keydown",(e)=>{
+  const items=[...$("profile-menu").querySelectorAll(".profile-menu-item")];
+  const i=items.indexOf(document.activeElement); if(i<0) return;
+  if(e.key==="ArrowDown"){ e.preventDefault(); items[(i+1)%items.length].focus(); }
+  if(e.key==="ArrowUp"){ e.preventDefault(); items[(i-1+items.length)%items.length].focus(); }
+  if(e.key==="Home"){ e.preventDefault(); items[0].focus(); }
+  if(e.key==="End"){ e.preventDefault(); items[items.length-1].focus(); }
+});
+document.querySelectorAll("[data-menu-action]").forEach(btn=>btn.addEventListener("click",()=>{
+  const action=btn.dataset.menuAction; closeProfileMenu(); if(!user) return;
+  if(action==="dados"){ profileMsg(""); $("dlg-profile").showModal(); }
+  else if(action==="editar"){ profileMsg(""); $("dlg-profile").showModal(); setTimeout(()=>$("pf-name").focus(),50); }
+  else if(action==="tema"){ applyTheme(currentTheme()==="claro" ? "escuro" : "claro"); $("btn-profile").focus(); }
+  else if(action==="exportar"){ $("btn-export-data")?.click(); }
+  else if(action==="sair"){ $("btn-logout")?.click(); }
+}));
 $("btn-theme").addEventListener("click",()=> applyTheme(currentTheme()==="claro" ? "escuro" : "claro"));
 
 /* Entrar */
