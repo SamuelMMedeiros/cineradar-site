@@ -7,8 +7,9 @@ dados pessoais no Supabase.
 - **Identidade visual:** `#36279C` base, `#5E5AFD`/`#38688A` suporte, `#BAF1BD` destaque, `#FFFFFF` texto.
 - **Login:** Google ou e-mail/senha (Supabase Auth). Sem login, modo visitante com dados no aparelho.
 - **Cadastro em etapas:** dados → tela de confirmação (senha mascarada) → sucesso com aviso de confirmação de e-mail.
-- **Perfil:** logado, botão no cabeçalho abre "Meus dados" (nome, e-mail, senha, tema, sair).
-- **Temas:** claro e escuro, alternador no cabeçalho, preferência salva no aparelho e na conta.
+- **Barra de navegação:** fixa no topo (sticky), mobile-first — logo CineRadar à esquerda e, à direita, tema claro/escuro e Entrar ou perfil/"Meus dados" (nome, e-mail, senha, tema, sair). No celular fica compacta, com ícones SVG e área de toque de 44px.
+- **Temas:** claro e escuro, alternador na barra superior, preferência salva no aparelho e na conta.
+- **Sem capa, sem emoji:** placeholder desenhado com gradiente da identidade, ícone SVG, inicial e título da obra (cards, detalhes e busca).
 - **Adicionar título:** busca capa/sinopse em APIs gratuitas sem chave — AniList/Jikan (animes),
   TVMaze (séries), Wikipedia pt-BR (filmes).
 - **Deploy:** Netlify conectado a este repositório, publish em `src/` (ver `netlify.toml`).

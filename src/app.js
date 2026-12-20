@@ -27,6 +27,9 @@ function saveMeta(){ try{ localStorage.setItem(KEY_META, JSON.stringify(metaCach
 
 /* ---------- Tema claro/escuro ---------- */
 const KEY_THEME = "cineradar_theme";
+
+const ICON_SUN = '<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
+const ICON_MOON = '<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.5 14.5A8.5 8.5 0 1 1 9.5 3.5a7 7 0 0 0 11 11z"/></svg>';
 function currentTheme(){ return document.documentElement.dataset.theme === "claro" ? "claro" : "escuro"; }
 function applyTheme(theme, { save=true, syncProfile=true } = {}){
   const t = theme === "claro" ? "claro" : "escuro";
@@ -34,7 +37,7 @@ function applyTheme(theme, { save=true, syncProfile=true } = {}){
   if (save) { try { localStorage.setItem(KEY_THEME, t); } catch {} }
   const btn = $("btn-theme");
   if (btn){
-    btn.textContent = t === "claro" ? "🌙 Tema escuro" : "☀️ Tema claro";
+    btn.innerHTML = (t === "claro" ? ICON_MOON : ICON_SUN) + `<span class="nav-label">${t === "claro" ? "Tema escuro" : "Tema claro"}</span>`;
     btn.setAttribute("aria-pressed", String(t === "claro"));
     btn.setAttribute("aria-label", t === "claro" ? "Alternar para tema escuro" : "Alternar para tema claro");
   }
@@ -146,7 +149,7 @@ async function enrichCard(card){
   metaCache[id] = { poster:safePoster(hit.poster), sinopse:cleanText(hit.sinopse,4000)||null, ano:hit.ano, generos:hit.generos, checkedAt:Date.now() };
   saveMeta();
   const thumb = card.querySelector(".thumb"), syn = card.querySelector(".syn"), gen=card.querySelector(".genres");
-  if(hit.poster && thumb && !thumb.querySelector("img")){ const img=document.createElement("img"); img.src=safePoster(hit.poster); img.alt=`Capa de ${m.titulo}`; img.loading="lazy"; img.decoding="async"; img.referrerPolicy="no-referrer"; thumb.prepend(img); thumb.querySelector(".placeholder")?.remove(); }
+  if(hit.poster && thumb && !thumb.querySelector("img")){ const img=document.createElement("img"); img.src=safePoster(hit.poster); img.alt=`Capa de ${m.titulo}`; img.loading="lazy"; img.decoding="async"; img.referrerPolicy="no-referrer"; thumb.prepend(img); thumb.querySelector(".poster-placeholder")?.remove(); }
   if(hit.sinopse && syn) syn.textContent = hit.sinopse;
   if(hit.generos?.length && gen && !gen.textContent.includes("·")) gen.textContent=[hit.ano||null,hit.generos.slice(0,2).join(" · ")].filter(Boolean).join(" · ");
 }
@@ -177,13 +180,28 @@ function progressLabel(item){
   if(item.episodio) return `Ep ${item.episodio}`;
   return "";
 }
+
+/* Placeholder de capa sem emoji: gradiente da identidade + SVG + inicial/titulo. */
+const ICON_CLAPPER = '<svg class="ph-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 9.5 4.2 5a1.5 1.5 0 0 1 1.8-1.1L20 6.6a1.5 1.5 0 0 1 1.1 1.8L20.5 11"/><path d="m7.5 4.6 2.6 4M12.5 5.5l2.6 4M17.5 6.4l2.3 3.6"/><rect x="3" y="11" width="18" height="9" rx="1.5"/><path d="m10.5 13.8 4 1.7-4 1.7z" fill="currentColor" stroke="none"/></svg>';
+function posterPlaceholder(item, variant="card"){
+  const ph=document.createElement("div");
+  ph.className="poster-placeholder"+(variant==="mini"?" mini":"");
+  ph.setAttribute("aria-hidden","true");
+  const title=cleanText(item?.titulo,120)||"Sem título";
+  const initial=(title.replace(/^[^\p{L}\p{N}]+/u,"").charAt(0)||"C").toUpperCase();
+  const icon=document.createElement("span"); icon.className="ph-icon-wrap"; icon.innerHTML=ICON_CLAPPER;
+  const ini=document.createElement("span"); ini.className="ph-initial"; ini.textContent=initial;
+  ph.append(icon,ini);
+  if(variant!=="mini"){ const name=document.createElement("span"); name.className="ph-title"; name.textContent=title; ph.appendChild(name); }
+  return ph;
+}
 function card(item){
   const el=document.createElement("article"); el.className="card"; el.dataset.id=item.id;
   el.tabIndex=0; el.setAttribute("role","button"); el.setAttribute("aria-haspopup","dialog");
   el.setAttribute("aria-label",`Ver detalhes de ${item.titulo}`);
   const thumb=document.createElement("div"); thumb.className="thumb";
   const poster=safePoster(item.poster); if(poster){ const img=document.createElement("img"); img.src=poster; img.alt=`Capa de ${item.titulo}`; img.loading="lazy"; img.decoding="async"; img.referrerPolicy="no-referrer"; thumb.appendChild(img); }
-  else { const ph=document.createElement("div"); ph.className="placeholder"; ph.textContent="🎬"; ph.setAttribute("aria-hidden","true"); thumb.appendChild(ph); }
+  else thumb.appendChild(posterPlaceholder(item));
   const kind=document.createElement("span"); kind.className="tag kind"; kind.textContent=typeLabel(item.tipo);
   thumb.append(kind);
   const body=document.createElement("div"); body.className="body";
@@ -223,14 +241,14 @@ function fillDetail(){
   const thumb=$("detail-thumb"); thumb.replaceChildren();
   const poster=safePoster(item.poster);
   if(poster){ const img=document.createElement("img"); img.src=poster; img.alt=`Capa de ${item.titulo}`; img.decoding="async"; img.referrerPolicy="no-referrer"; thumb.appendChild(img); }
-  else thumb.textContent="🎬";
+  else thumb.appendChild(posterPlaceholder(item));
   const sel=$("detail-status"); sel.replaceChildren();
   for(const [v,label] of Object.entries(STATUS)){ const o=document.createElement("option"); o.value=v; o.textContent=label; o.selected=item.status===v; sel.appendChild(o); }
   const stars=$("detail-stars"); stars.replaceChildren();
   for(let n=1;n<=5;n++){ const b=document.createElement("button"); b.type="button"; b.textContent="★";
     b.className=Number(item.nota)>=n?"on":""; b.setAttribute("aria-label",`Dar nota ${n} para ${item.titulo}`);
     b.setAttribute("aria-pressed",String(Number(item.nota)===n));
-    b.addEventListener("click",()=>updateDetail({nota:Number(item.nota)===n?null:n},Number(item.nota)===n?"Nota removida.":`Nota ${n} salva. ⭐`));
+    b.addEventListener("click",()=>updateDetail({nota:Number(item.nota)===n?null:n},Number(item.nota)===n?"Nota removida.":`Nota ${n} salva.`));
     stars.appendChild(b); }
   const episodic=item.tipo==="serie"||item.tipo==="anime";
   $("detail-progress").hidden=!episodic;
@@ -404,7 +422,7 @@ $("form-profile-name").addEventListener("submit",async(e)=>{ e.preventDefault();
   if(name.length < 2) return profileMsg("Informe um nome com pelo menos 2 caracteres.");
   const { data, error } = await supabase.auth.updateUser({ data: { display_name: name } });
   if(error) return profileMsg(authErrorPt(error));
-  await setUser(data.user); profileMsg("Nome atualizado! ✅"); });
+  await setUser(data.user); profileMsg("Nome atualizado!"); });
 $("form-profile-email").addEventListener("submit",async(e)=>{ e.preventDefault(); if(needSupabase()||!user)return;
   const email=$("pf-email").value.trim();
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return profileMsg("Informe um e-mail válido.");
@@ -419,7 +437,7 @@ $("form-profile-pass").addEventListener("submit",async(e)=>{ e.preventDefault();
   const { error } = await supabase.auth.updateUser({ password: pass });
   if(error) return profileMsg(authErrorPt(error));
   $("pf-pass").value=""; $("pf-pass2").value="";
-  profileMsg("Senha trocada com sucesso! ✅"); });
+  profileMsg("Senha trocada com sucesso!"); });
 $("pf-theme").addEventListener("change",()=> applyTheme($("pf-theme").value));
 $("btn-logout").addEventListener("click",async()=>{
   if(supabase) await supabase.auth.signOut();
@@ -482,7 +500,7 @@ $("btn-export-data")?.addEventListener("click",async()=>{
   const payload={exportado_em:new Date().toISOString(),conta:{nome:displayName(user),email:user.email},itens:rows};
   const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});
   const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="cineradar-meus-dados.json"; a.click();
-  setTimeout(()=>URL.revokeObjectURL(a.href),1000); profileMsg("Arquivo com seus dados gerado. ✅");
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000); profileMsg("Arquivo com seus dados gerado.");
 });
 $("btn-delete-account")?.addEventListener("click",async()=>{
   if(!user||needSupabase()) return;
@@ -516,7 +534,7 @@ $("btn-search-api").addEventListener("click",async()=>{
   if(!res.length){ box.textContent="Nada encontrado nas APIs gratuitas. Adicione manualmente."; return; }
   for(const r of res){
     const b=document.createElement("button"); b.type="button"; b.className="result";
-    const rp=safePoster(r.poster); if(rp){ const img=document.createElement("img"); img.src=rp; img.alt=`Capa de ${r.titulo}`; img.loading="lazy"; img.decoding="async"; img.referrerPolicy="no-referrer"; b.appendChild(img); }
+    const rp=safePoster(r.poster); if(rp){ const img=document.createElement("img"); img.src=rp; img.alt=`Capa de ${r.titulo}`; img.loading="lazy"; img.decoding="async"; img.referrerPolicy="no-referrer"; b.appendChild(img); } else b.appendChild(posterPlaceholder(r,"mini"));
     const span=document.createElement("span"); span.textContent=`${r.titulo}${r.ano?` (${r.ano})`:""} · ${r.fonte}`;
     b.appendChild(span); b.addEventListener("click",()=>addTitle(r)); box.appendChild(b);
   }
@@ -528,17 +546,17 @@ $("btn-add-manual").addEventListener("click",()=>{
 
 
 /* ---------- Detalhes / atalhos ---------- */
-$("detail-status").addEventListener("change",e=>updateDetail({status:e.target.value},"Status salvo. ✅"));
+$("detail-status").addEventListener("change",e=>updateDetail({status:e.target.value},"Status salvo."));
 $("detail-plus").addEventListener("click",()=>{ const item=currentDetail(); if(!item)return;
-  updateDetail({episodio:(Number(item.episodio)||0)+1,status:"assistindo"},`Episódio ${(Number(item.episodio)||0)+1} marcado. ▶`); });
+  updateDetail({episodio:(Number(item.episodio)||0)+1,status:"assistindo"},`Episódio ${(Number(item.episodio)||0)+1} marcado.`); });
 for(const [id,key] of [["detail-season","temporada"],["detail-episode","episodio"]]){
   $(id).addEventListener("change",e=>{ const v=e.target.value===""?null:Math.max(0,Math.floor(Number(e.target.value)||0));
-    updateDetail({[key]:v},"Progresso salvo. ✅"); });
+    updateDetail({[key]:v},"Progresso salvo."); });
 }
 $("detail-share").addEventListener("click",async()=>{ const item=currentDetail(); if(!item)return;
   const text=`${item.titulo}${item.ano?` (${item.ano})`:""} — ${typeLabel(item.tipo)} no meu CineRadar`;
   try{ if(navigator.share) await navigator.share({title:item.titulo,text,url:location.href});
-    else { await navigator.clipboard.writeText(`${text}: ${location.href}`); $("detail-msg").textContent="Link copiado para compartilhar. 🔗"; } }
+    else { await navigator.clipboard.writeText(`${text}: ${location.href}`); $("detail-msg").textContent="Link copiado para compartilhar."; } }
   catch{} });
 $("btn-continue").addEventListener("click",()=>{ $("f-status").value="assistindo"; $("f-sort").value="assistindo"; render(); $("grid").scrollIntoView?.({behavior:"smooth",block:"start"}); });
 $("btn-clear-filters").addEventListener("click",()=>{ $("q").value=""; $("f-type").value="todos"; $("f-status").value="todos"; $("f-sort").value="titulo"; render(); });
@@ -554,7 +572,7 @@ for(const id of ["q","f-type","f-status","f-sort"])
 $("btn-more").addEventListener("click",()=>{ shown+=PAGE; render(false); });
 $("btn-pick").addEventListener("click",()=>{
   const pool=items.map(merged).filter(i=>i.status==="quero_assistir");
-  banner(pool.length?`🎲 Escolha de hoje: ${pool[Math.floor(Math.random()*pool.length)].titulo}`:"Nenhum título em 'Quero assistir'.");
+  banner(pool.length?`Escolha de hoje: ${pool[Math.floor(Math.random()*pool.length)].titulo}`:"Nenhum título em 'Quero assistir'.");
 });
 (async()=>{ showSkeleton();
   try{

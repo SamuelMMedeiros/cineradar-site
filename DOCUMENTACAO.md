@@ -92,3 +92,8 @@ O **CineRadar** é um painel web estático (HTML/CSS/JS) para acompanhamento pes
 - Card compacto: capa, título, ano/gêneros, começo da sinopse (3 linhas), status, progresso e nota se houver. Grade mais densa (mais títulos por tela, inclusive no celular).
 - Clique/toque ou Enter/Espaço no card abre o modal de detalhes: sinopse completa, status, nota 1–5 (clique de novo na mesma estrela remove), temporada/episódio com ajuste manual e botão +1 episódio, compartilhar.
 - Extras: atalho "Continuar assistindo", limpar filtros, ordenação "Continuar assistindo primeiro", skeleton enquanto o catálogo carrega e atalho de teclado `/` para buscar.
+
+
+## Barra de navegação e placeholder sem emoji (20/12/2026)
+- Barra superior fixa (`sticky`, mobile-first): logo SVG + nome à esquerda; à direita, alternador de tema (ícone sol/lua em SVG) e Entrar ou perfil. No celular, rótulos secundários somem, mantendo ícones com `aria-label` e toque mínimo de 44px; `scroll-padding-top` evita conteúdo escondido atrás da barra.
+- Capas ausentes usam placeholder com gradiente das cores oficiais, ícone SVG de claquete/play, inicial e título — nenhum emoji na interface (cards, modal de detalhes e resultados de busca).

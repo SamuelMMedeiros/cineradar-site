@@ -232,3 +232,64 @@ input[aria-invalid="true"]{outline:2px solid #E5484D}
 .progress-row label{flex:1;min-width:110px}
 .progress-row .pill{flex:none}
 @media(max-width:520px){.detail-head{flex-direction:column}.detail-thumb{width:104px}}
+
+/* ---------- Barra de navegação superior (mobile-first) + placeholder sem emoji ---------- */
+:root{--nav-bg:rgba(43,31,128,.92);--nav-text:#FFFFFF}
+:root[data-theme="claro"]{--nav-bg:rgba(255,255,255,.94);--nav-text:#261A75}
+html{scroll-padding-top:84px}
+.topbar{position:sticky;top:0;z-index:50;background:var(--nav-bg);color:var(--nav-text);
+  border-bottom:1px solid var(--line);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.topbar-inner{max-width:1180px;margin:0 auto;padding:8px 14px;min-height:60px;
+  display:flex;align-items:center;justify-content:space-between;gap:10px}
+.brand{display:inline-flex;align-items:center;gap:9px;color:inherit;text-decoration:none;
+  font-weight:800;font-size:1.12rem;letter-spacing:-.02em;min-height:44px;border-radius:12px;padding:2px 4px}
+.brand-icon{width:30px;height:30px;flex:none;color:var(--cta)}
+:root[data-theme="claro"] .brand-icon{color:var(--vivid)}
+.topbar-actions{display:flex;align-items:center;gap:8px;flex:none}
+.nav-btn{display:inline-flex;align-items:center;gap:7px;min-height:44px;min-width:44px;justify-content:center;
+  border:1px solid var(--line);border-radius:999px;padding:8px 14px;background:var(--panel);color:var(--nav-text);
+  font:inherit;font-weight:700;font-size:.85rem;cursor:pointer;
+  transition:transform 180ms var(--ease),opacity 180ms var(--ease)}
+.nav-btn.nav-cta{background:var(--cta);color:var(--cta-text);border-color:transparent}
+.nav-btn:active{transform:scale(.97)}
+.nav-icon{width:20px;height:20px;flex:none}
+.btn-icon{width:16px;height:16px;vertical-align:-3px;margin-right:6px}
+#btn-continue{display:inline-flex;align-items:center}
+.wrap{padding-top:20px}
+.top{border-bottom:0;margin-bottom:14px;padding-bottom:6px}
+.top h1{font-size:clamp(1.35rem,4.5vw,2rem)}
+#grid,#q{scroll-margin-top:84px}
+/* Celular: barra compacta, icones com rotulo acessivel, toque >=44px */
+@media(max-width:620px){
+  .topbar-inner{padding:6px 10px;min-height:56px}
+  .brand{font-size:1.02rem;gap:7px}.brand-icon{width:27px;height:27px}
+  .nav-btn{padding:8px 11px}
+  .nav-label{display:none}
+  .nav-label-keep{display:inline}
+  .top{flex-direction:column;align-items:flex-start;gap:10px}
+  .actions .pill{min-height:44px}
+}
+@media(max-width:360px){.brand-name{display:none}.brand{padding:2px}}
+@media(hover:hover) and (pointer:fine){.nav-btn:hover{opacity:.92;transform:translateY(-1px)}}
+
+/* Placeholder de capa: gradiente oficial + SVG + inicial/titulo (sem emoji) */
+.poster-placeholder{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:6px;padding:14px;text-align:center;color:#FFFFFF;
+  background:
+    radial-gradient(circle at 82% 12%,rgba(186,241,189,.38),transparent 42%),
+    radial-gradient(circle at 12% 88%,rgba(94,90,253,.55),transparent 50%),
+    linear-gradient(150deg,#38688A 0%,#36279C 58%,#5E5AFD 130%)}
+.ph-icon-wrap{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;
+  background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35)}
+.ph-icon{width:30px;height:30px;color:#BAF1BD}
+.ph-initial{font-size:1.7rem;font-weight:800;line-height:1;letter-spacing:-.02em}
+.ph-title{font-size:.8rem;font-weight:700;line-height:1.3;max-width:100%;
+  display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.detail-thumb{position:relative}
+.detail-thumb .poster-placeholder{padding:10px;gap:4px}
+.detail-thumb .ph-icon-wrap{width:42px;height:42px}.detail-thumb .ph-icon{width:24px;height:24px}
+.detail-thumb .ph-initial{font-size:1.3rem}.detail-thumb .ph-title{font-size:.72rem;-webkit-line-clamp:2}
+.result .poster-placeholder.mini{position:static;width:40px;height:56px;flex:none;border-radius:8px;padding:4px;gap:2px}
+.result .poster-placeholder.mini .ph-icon-wrap{width:24px;height:24px;border:0;background:transparent}
+.result .poster-placeholder.mini .ph-icon{width:18px;height:18px}
+.result .poster-placeholder.mini .ph-initial{font-size:.85rem}
