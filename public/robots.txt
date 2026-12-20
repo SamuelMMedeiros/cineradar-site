@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://cineradar-site.netlify.app/sitemap.xml
