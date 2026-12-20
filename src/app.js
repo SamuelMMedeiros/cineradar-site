@@ -96,25 +96,67 @@ async function searchTVMaze(title){
   const j = await r.json();
   return (j||[]).slice(0,5).map(x=>x.show).map(m=>({titulo:m.name,tipo:"serie",ano:m.premiered?Number(m.premiered.slice(0,4)):null,generos:m.genres||[],sinopse:stripHtml(m.summary)||null,poster:m.image?.medium||null,fonte:"TVMaze"}));
 }
-async function searchWikipedia(title){
+const GENRE_PT={action:"Ação",adventure:"Aventura",comedy:"Comédia",drama:"Drama",fantasy:"Fantasia",
+  horror:"Terror",mystery:"Mistério",romance:"Romance","sci-fi":"Ficção científica","science fiction":"Ficção científica",
+  thriller:"Suspense",animation:"Animação",crime:"Crime",documentary:"Documentário",family:"Família",
+  history:"História",music:"Música",war:"Guerra",western:"Faroeste",supernatural:"Sobrenatural",
+  psychological:"Psicológico","slice of life":"Slice of life",sports:"Esporte",mecha:"Mecha",school:"Escolar"};
+const genrePt=g=>GENRE_PT[norm(g).replace(/-/g," ")]||cleanText(g,60);
+async function searchWikipedia(title,tipo="filme"){
+  const suffix={filme:" filme",serie:" série de televisão",anime:" anime",outro:""}[tipo]??"";
   const q=new URLSearchParams({action:"query",format:"json",origin:"*",generator:"search",
-    gsrsearch:title+" filme",gsrlimit:"5",prop:"pageimages|extracts",exintro:"1",explaintext:"1",pithumbsize:"600"});
+    gsrsearch:title+suffix,gsrlimit:"5",prop:"pageimages|extracts",exintro:"1",explaintext:"1",pithumbsize:"600"});
   const r=await fetch("https://pt.wikipedia.org/w/api.php?"+q);
   const j=await r.json();
   return Object.values(j.query?.pages||{})
     .filter(p=>!/desambiguação/.test(p.title))
-    .map(p=>({titulo:p.title.replace(/ \(filme\)$/,""),tipo:"filme",
-      ano:Number((p.extract||"").match(/filme de (\d{4})/)?.[1])||null,generos:[],
-      sinopse:p.extract||null,poster:p.thumbnail?.source||null,fonte:"Wikipedia"}));
+    .map(p=>({titulo:p.title.replace(/ \((filme|série de televisão|anime|mangá)\)$/,""),tipo,
+      ano:Number((p.extract||"").match(/(?:filme|série|anime) de (\d{4})/)?.[1])||null,generos:[],
+      sinopse:p.extract||null,poster:p.thumbnail?.source||null,fonte:"Wikipedia (pt-BR)"}));
 }
-function sanitizeResults(list,tipo){ return (list||[]).map(r=>({titulo:cleanText(r.titulo,180),tipo:["filme","serie","anime","outro"].includes(r.tipo)?r.tipo:tipo,ano:Number.isInteger(r.ano)&&r.ano>1800&&r.ano<2200?r.ano:null,generos:(r.generos||[]).slice(0,12).map(g=>cleanText(g,60)),sinopse:cleanText(r.sinopse,4000)||null,poster:safePoster(r.poster),fonte:cleanText(r.fonte,40)})).filter(r=>r.titulo); }
+/* Sinopse pt-BR preferencial: tenta Wikipedia pt e so troca se o titulo casar bem.
+   Nunca inventa sinopse; sem fonte pt, mantem a original (ingles). */
+function titleMatch(a,b){
+  const x=norm(a).replace(/\(.*?\)/g,"").trim(), y=norm(b).replace(/\(.*?\)/g,"").trim();
+  return !!x&&!!y&&(x===y||x.includes(y)||y.includes(x));
+}
+async function preferPtBr(result){
+  if(!result||result.fonte?.includes("pt-BR")) return result;
+  try{
+    const wiki=await searchWikipedia(result.titulo,result.tipo);
+    const hit=wiki.find(w=>w.sinopse&&w.sinopse.length>40&&titleMatch(w.titulo,result.titulo));
+    if(hit) return {...result,sinopse:hit.sinopse,poster:result.poster||hit.poster,
+      ano:result.ano||hit.ano,fonte:`${result.fonte} + Wikipedia (pt-BR)`};
+  }catch{}
+  return result;
+}
+function sanitizeResults(list,tipo){ return (list||[]).map(r=>({titulo:cleanText(r.titulo,180),tipo:["filme","serie","anime","outro"].includes(r.tipo)?r.tipo:tipo,ano:Number.isInteger(r.ano)&&r.ano>1800&&r.ano<2200?r.ano:null,generos:(r.generos||[]).slice(0,12).map(genrePt),sinopse:cleanText(r.sinopse,4000)||null,poster:safePoster(r.poster),fonte:cleanText(r.fonte,40)})).filter(r=>r.titulo); }
+/* Ordem das fontes (sinopse pt-BR primeiro, sem inventar nada):
+   filme: Wikipedia pt-BR -> TVMaze/AniList se nada achar
+   serie: TVMaze (capa/metadados) com sinopse trocada pela Wikipedia pt-BR quando casa
+   anime: AniList -> Jikan (capa/metadados) com sinopse pt-BR da Wikipedia quando casa
+   Sem fonte pt-BR, mantem a sinopse original em ingles. Generos sao traduzidos. */
 async function searchApis(tipo,title){
   try{
-    if(tipo==="anime"){ const a=await searchAniList(title); return sanitizeResults(a.length?a:await searchJikan(title),tipo); }
-    if(tipo==="serie") return sanitizeResults(await searchTVMaze(title),tipo);
-    if(tipo==="filme") return sanitizeResults(await searchWikipedia(title),tipo);
-    const [a,b,c]=await Promise.allSettled([searchWikipedia(title),searchTVMaze(title),searchAniList(title)]);
-    return sanitizeResults([a,b,c].flatMap(x=>x.status==="fulfilled"?x.value:[]).slice(0,5),tipo);
+    if(tipo==="filme"){
+      const wiki=sanitizeResults(await searchWikipedia(title,"filme"),tipo);
+      if(wiki.length) return wiki;
+      return sanitizeResults(await searchTVMaze(title),tipo);
+    }
+    if(tipo==="serie"){
+      const tv=sanitizeResults(await searchTVMaze(title),tipo);
+      if(!tv.length) return sanitizeResults(await searchWikipedia(title,"serie"),tipo);
+      return Promise.all(tv.map(preferPtBr));
+    }
+    if(tipo==="anime"){
+      const a=await searchAniList(title);
+      const list=sanitizeResults(a.length?a:await searchJikan(title),tipo);
+      if(!list.length) return sanitizeResults(await searchWikipedia(title,"anime"),tipo);
+      return Promise.all(list.map(preferPtBr));
+    }
+    const [a,b,c]=await Promise.allSettled([searchWikipedia(title,"outro"),searchTVMaze(title),searchAniList(title)]);
+    const mixed=sanitizeResults([a,b,c].flatMap(x=>x.status==="fulfilled"?x.value:[]).slice(0,5),tipo);
+    return Promise.all(mixed.map(preferPtBr));
   }catch{ return []; }
 }
 
@@ -518,11 +560,29 @@ $("btn-add").addEventListener("click",()=>$("dlg-add").showModal());
 async function addTitle(data){
   const id = slug(data.titulo);
   if(items.some(i=>i.id===id)){ banner("Esse título já está no seu catálogo."); return; }
-  const item={id,titulo:data.titulo,tipo:data.tipo,custom:true};
+  /* Adicionar ja completo: procura nas APIs e preenche capa, sinopse (pt-BR
+     preferencial), ano e generos que faltarem, sem o usuario completar na mao. */
+  let full={...data};
+  const missing=!full.poster||!full.sinopse||!full.ano||!(full.generos||[]).length;
+  if(missing){
+    banner(`Buscando informações de "${data.titulo}" nas APIs gratuitas…`);
+    const res=await searchApis(data.tipo,data.titulo);
+    const hit=res.find(r=>titleMatch(r.titulo,data.titulo))||res[0];
+    if(hit) full={...hit,...Object.fromEntries(Object.entries(full).filter(([,v])=>v!=null&&v!==""&&!(Array.isArray(v)&&!v.length))),
+      titulo:data.titulo,tipo:data.tipo,
+      sinopse:hit.fonte?.includes("pt-BR")?hit.sinopse:(full.sinopse||hit.sinopse),
+      poster:full.poster||hit.poster,ano:full.ano||hit.ano,
+      generos:(full.generos||[]).length?full.generos:hit.generos};
+  }
+  const item={id,titulo:full.titulo,tipo:full.tipo,custom:true};
   items.unshift(item);
-  overrides[id]={...data,custom:true,status:"quero_assistir"};
+  overrides[id]={titulo:full.titulo,tipo:full.tipo,ano:full.ano??null,generos:full.generos||[],
+    sinopse:full.sinopse||null,poster:safePoster(full.poster),custom:true,status:"quero_assistir"};
   await persist(item); render(); $("dlg-add").close();
-  banner(`"${data.titulo}" adicionado ao seu catálogo.`);
+  banner(full.poster||full.sinopse
+    ? `"${full.titulo}" adicionado já completo. Confira e ajuste se quiser.`
+    : `"${full.titulo}" adicionado. Não achei capa/sinopse nas APIs; ficou com placeholder.`);
+  openDetail(id);
 }
 $("btn-search-api").addEventListener("click",async()=>{
   const title=$("add-title").value.trim(), tipo=$("add-type").value;

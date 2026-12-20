@@ -10,8 +10,12 @@ dados pessoais no Supabase.
 - **Barra de navegação:** fixa no topo (sticky), mobile-first — logo CineRadar à esquerda e, à direita, tema claro/escuro e Entrar ou perfil/"Meus dados" (nome, e-mail, senha, tema, sair). No celular fica compacta, com ícones SVG e área de toque de 44px.
 - **Temas:** claro e escuro, alternador na barra superior, preferência salva no aparelho e na conta.
 - **Sem capa, sem emoji:** placeholder desenhado com gradiente da identidade, ícone SVG, inicial e título da obra (cards, detalhes e busca).
-- **Adicionar título:** busca capa/sinopse em APIs gratuitas sem chave — AniList/Jikan (animes),
-  TVMaze (séries), Wikipedia pt-BR (filmes).
+- **Adicionar título já completo:** ao adicionar (busca ou manual), o site procura nas APIs
+  gratuitas sem chave e preenche capa, sinopse, ano e gêneros sozinho; você só confirma/ajusta
+  no modal de detalhes que abre em seguida. Sem resultado, entra manual com placeholder desenhado.
+- **Sinopses em português (preferência):** filme usa Wikipedia pt-BR primeiro; série (TVMaze) e
+  anime (AniList/Jikan) trocam a sinopse pela da Wikipedia pt-BR quando o título casa, e os
+  gêneros são traduzidos. Sem fonte pt-BR, mantém a sinopse original — nunca inventa texto.
 - **Deploy:** Netlify conectado a este repositório, publish em `src/` (ver `netlify.toml`).
 - **Banco:** rode `supabase/schema.sql` no SQL Editor e preencha `src/config.js`
   com a URL e a anon/publishable key do projeto (pública por design; RLS protege os dados).

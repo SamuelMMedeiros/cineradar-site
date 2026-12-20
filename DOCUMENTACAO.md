@@ -97,3 +97,15 @@ O **CineRadar** é um painel web estático (HTML/CSS/JS) para acompanhamento pes
 ## Barra de navegação e placeholder sem emoji (20/12/2026)
 - Barra superior fixa (`sticky`, mobile-first): logo SVG + nome à esquerda; à direita, alternador de tema (ícone sol/lua em SVG) e Entrar ou perfil. No celular, rótulos secundários somem, mantendo ícones com `aria-label` e toque mínimo de 44px; `scroll-padding-top` evita conteúdo escondido atrás da barra.
 - Capas ausentes usam placeholder com gradiente das cores oficiais, ícone SVG de claquete/play, inicial e título — nenhum emoji na interface (cards, modal de detalhes e resultados de busca).
+
+
+## Sinopses pt-BR e adicionar já completo (20/12/2026)
+- Ordem das fontes no enriquecimento e na busca: **filme** — Wikipedia pt-BR, depois TVMaze;
+  **série** — TVMaze (capa/metadados) com sinopse substituída pela Wikipedia pt-BR quando o
+  título casa bem; **anime** — AniList, depois Jikan, idem sinopse pt-BR da Wikipedia.
+  Gêneros em inglês são traduzidos (ex.: Action → Ação). Sem fonte pt-BR, a sinopse original
+  em inglês é mantida; nenhuma sinopse é inventada.
+- **Adicionar já completo:** `addTitle` busca nas APIs e preenche capa, sinopse (pt-BR
+  preferencial), ano e gêneros que faltarem — inclusive no cadastro manual só com o título —
+  e abre o modal de detalhes para confirmar/ajustar. Sem resultado nas APIs, o título entra
+  com placeholder desenhado (sem emoji).
