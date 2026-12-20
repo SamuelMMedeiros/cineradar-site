@@ -1,0 +1,1 @@
+[{"relation": ["delegate_permission/common.handle_all_urls"], "target": {"namespace": "android_app", "package_name": "com.samuelmmedeiros.cineradar", "sha256_cert_fingerprints": ["53:94:1D:84:49:B1:4F:AC:85:60:3C:B1:F3:7E:43:61:41:1D:30:94:7F:13:67:E6:64:CD:8E:10:09:C7:4C:33"]}}]

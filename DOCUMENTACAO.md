@@ -109,3 +109,15 @@ O **CineRadar** é um painel web estático (HTML/CSS/JS) para acompanhamento pes
   preferencial), ano e gêneros que faltarem — inclusive no cadastro manual só com o título —
   e abre o modal de detalhes para confirmar/ajustar. Sem resultado nas APIs, o título entra
   com placeholder desenhado (sem emoji).
+
+## PWA e APK (20/12/2026)
+
+- `src/manifest.webmanifest`: nome CineRadar, pt-BR, standalone, cores
+  oficiais, ícones 192/512 e maskable (gerados no build do Netlify por
+  `scripts/gerar_icones.py`, pois o push pelo conector só aceita UTF-8).
+- `src/sw.js`: network-first para navegação/HTML/CSS/JS (cache só offline),
+  cache-first para ícones do próprio site; APIs externas nunca cacheadas.
+- `src/pwa.js`: registro do service worker sem script inline (CSP).
+- APK TWA (Bubblewrap) assinado, pacote `com.samuelmmedeiros.cineradar`,
+  com `src/.well-known/assetlinks.json` para verificação de domínio.
+  Keystore e senha ficam fora do repositório público.

@@ -34,3 +34,15 @@ dados pessoais no Supabase.
 - Card compacto: capa, título, ano/gêneros, começo da sinopse (3 linhas), status, progresso e nota se houver. Grade mais densa (mais títulos por tela, inclusive no celular).
 - Clique/toque ou Enter/Espaço no card abre o modal de detalhes: sinopse completa, status, nota 1–5 (clique de novo na mesma estrela remove), temporada/episódio com ajuste manual e botão +1 episódio, compartilhar.
 - Extras: atalho "Continuar assistindo", limpar filtros, ordenação "Continuar assistindo primeiro", skeleton enquanto o catálogo carrega e atalho de teclado `/` para buscar.
+
+## PWA e APK Android
+
+O CineRadar é um PWA instalável (`manifest.webmanifest` + service worker
+network-first para HTML/CSS/JS, para nunca prender versão velha) e tem um
+APK Android (TWA) que abre o site publicado em tela cheia:
+
+- Pacote: `com.samuelmmedeiros.cineradar`, versão 1
+- Digital Asset Links em `/.well-known/assetlinks.json` (abre sem barra de URL)
+- O APK é assinado com keystore própria guardada fora deste repositório
+  (nunca commitar keystore, senha ou o `.apk` — já estão no `.gitignore`)
+- Ícones PNG do PWA são gerados no build por `scripts/gerar_icones.py`
