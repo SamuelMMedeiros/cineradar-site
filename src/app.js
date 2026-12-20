@@ -148,7 +148,7 @@ async function enrichCard(card){
   const thumb = card.querySelector(".thumb"), syn = card.querySelector(".syn"), gen=card.querySelector(".genres");
   if(hit.poster && thumb && !thumb.querySelector("img")){ const img=document.createElement("img"); img.src=safePoster(hit.poster); img.alt=`Capa de ${m.titulo}`; img.loading="lazy"; img.decoding="async"; img.referrerPolicy="no-referrer"; thumb.prepend(img); thumb.querySelector(".placeholder")?.remove(); }
   if(hit.sinopse && syn) syn.textContent = hit.sinopse;
-  if(hit.generos?.length && gen && !gen.textContent) gen.textContent=hit.generos.slice(0,3).join(" · ");
+  if(hit.generos?.length && gen && !gen.textContent.includes("·")) gen.textContent=[hit.ano||null,hit.generos.slice(0,2).join(" · ")].filter(Boolean).join(" · ");
 }
 
 /* ---------- Render ---------- */
@@ -164,40 +164,88 @@ function computeFiltered(){
     .filter(i=>type==="todos"||i.tipo===type)
     .filter(i=>status==="todos"||i.status===status)
     .filter(i=>!q||norm(`${i.titulo} ${i.sinopse||""} ${(i.generos||[]).join(" ")}`).includes(q))
-    .sort((a,b)=> sort==="nota" ? (Number(b.nota)||0)-(Number(a.nota)||0)
+    .sort((a,b)=> sort==="assistindo" ? (b.status==="assistindo")-(a.status==="assistindo") || String(a.titulo).localeCompare(String(b.titulo),"pt-BR")
+      : sort==="nota" ? (Number(b.nota)||0)-(Number(a.nota)||0)
       : sort==="ano" ? (Number(b.ano)||0)-(Number(a.ano)||0)
       : String(a.titulo).localeCompare(String(b.titulo),"pt-BR"));
 }
+let detailId=null;
+function typeLabel(t){ return {filme:"Filme",serie:"Série",anime:"Anime",outro:"Outro"}[t]||t; }
+function progressLabel(item){
+  if(item.tipo!=="serie"&&item.tipo!=="anime") return "";
+  if(item.temporada&&item.episodio) return `T${item.temporada} · Ep ${item.episodio}`;
+  if(item.episodio) return `Ep ${item.episodio}`;
+  return "";
+}
 function card(item){
   const el=document.createElement("article"); el.className="card"; el.dataset.id=item.id;
+  el.tabIndex=0; el.setAttribute("role","button"); el.setAttribute("aria-haspopup","dialog");
+  el.setAttribute("aria-label",`Ver detalhes de ${item.titulo}`);
   const thumb=document.createElement("div"); thumb.className="thumb";
   const poster=safePoster(item.poster); if(poster){ const img=document.createElement("img"); img.src=poster; img.alt=`Capa de ${item.titulo}`; img.loading="lazy"; img.decoding="async"; img.referrerPolicy="no-referrer"; thumb.appendChild(img); }
-  else { const ph=document.createElement("div"); ph.className="placeholder"; ph.textContent="🎬"; thumb.appendChild(ph); }
-  const kind=document.createElement("span"); kind.className="tag kind"; kind.textContent=item.tipo;
-  const sel=document.createElement("select"); sel.className="status-select"; sel.setAttribute("aria-label",`Status de ${item.titulo}`);
-  for(const [v,label] of Object.entries(STATUS)){ const o=document.createElement("option"); o.value=v; o.textContent=label; o.selected=item.status===v; sel.appendChild(o); }
-  sel.addEventListener("change",async()=>{ overrides[item.id]={...(overrides[item.id]||{}),status:sel.value}; await persist(item); render(false); });
-  thumb.append(kind,sel);
+  else { const ph=document.createElement("div"); ph.className="placeholder"; ph.textContent="🎬"; ph.setAttribute("aria-hidden","true"); thumb.appendChild(ph); }
+  const kind=document.createElement("span"); kind.className="tag kind"; kind.textContent=typeLabel(item.tipo);
+  thumb.append(kind);
   const body=document.createElement("div"); body.className="body";
-  const h=document.createElement("h2"); h.textContent=item.titulo+(item.ano?` (${item.ano})`:"");
-  const syn=document.createElement("p"); syn.className="syn"; syn.textContent=cleanText(item.sinopse,600)||"Sinopse ainda não encontrada.";
-  const gen=document.createElement("p"); gen.className="genres"; gen.textContent=(item.generos||[]).slice(0,3).join(" · ");
-  const foot=document.createElement("div"); foot.className="foot";
-  const stars=document.createElement("div"); stars.className="stars";
-  for(let n=1;n<=5;n++){ const b=document.createElement("button"); b.type="button"; b.textContent="★";
-    b.className=Number(item.nota)>=n?"on":""; b.setAttribute("aria-label",`Nota ${n} para ${item.titulo}`);
-    b.addEventListener("click",async()=>{ overrides[item.id]={...(overrides[item.id]||{}),nota:n}; await persist(item); render(false); });
-    stars.appendChild(b); }
-  foot.appendChild(stars);
-  if(item.tipo==="serie"||item.tipo==="anime"){
-    const ep=document.createElement("button"); ep.type="button"; ep.className="ep-btn";
-    ep.textContent=item.episodio?`Ep ${item.episodio} +1`:"+1 Ep";
-    ep.addEventListener("click",async()=>{ overrides[item.id]={...(overrides[item.id]||{}),episodio:(Number(item.episodio)||0)+1,status:"assistindo"}; await persist(item); render(false); });
-    foot.appendChild(ep);
-  }
-  body.append(h,gen,syn,foot); el.append(thumb,body);
+  const h=document.createElement("h2"); h.textContent=item.titulo;
+  const meta=document.createElement("p"); meta.className="meta-line";
+  meta.textContent=[item.ano||null,(item.generos||[]).slice(0,2).join(" · ")||null].filter(Boolean).join(" · ")||typeLabel(item.tipo);
+  meta.classList.add("genres");
+  const syn=document.createElement("p"); syn.className="syn"; syn.textContent=cleanText(item.sinopse,600)||"Sinopse ainda não encontrada. Toque para detalhes.";
+  const foot=document.createElement("div"); foot.className="card-foot";
+  const chip=document.createElement("span"); chip.className="status-chip"; chip.textContent=STATUS[item.status]||item.status;
+  foot.appendChild(chip);
+  const right=document.createElement("span");
+  const prog=progressLabel(item);
+  if(prog){ const pc=document.createElement("span"); pc.className="progress-chip"; pc.textContent=prog; right.appendChild(pc); }
+  if(Number(item.nota)>0){ const rc=document.createElement("span"); rc.className="rating-chip"; rc.textContent=` ★ ${item.nota}`; rc.setAttribute("aria-label",`Sua nota: ${item.nota} de 5`); right.appendChild(rc); }
+  foot.appendChild(right);
+  body.append(h,meta,syn,foot); el.append(thumb,body);
+  el.addEventListener("click",()=>openDetail(item.id));
+  el.addEventListener("keydown",e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); openDetail(item.id); } });
   if(!item.poster||!item.sinopse) io.observe(el);
   return el;
+}
+function currentDetail(){ const raw=items.find(i=>i.id===detailId); return raw?merged(raw):null; }
+async function updateDetail(patch,msg){
+  const raw=items.find(i=>i.id===detailId); if(!raw) return;
+  overrides[detailId]={...(overrides[detailId]||{}),...patch};
+  await persist(raw); render(false); fillDetail();
+  if(msg) $("detail-msg").textContent=msg;
+}
+function fillDetail(){
+  const item=currentDetail(); if(!item) return;
+  $("detail-title").textContent=item.titulo;
+  $("detail-kind").textContent=typeLabel(item.tipo);
+  $("detail-sub").textContent=[item.ano||null,STATUS[item.status]||item.status,progressLabel(item)||null].filter(Boolean).join(" · ");
+  $("detail-genres").textContent=(item.generos||[]).join(" · ");
+  $("detail-syn").textContent=cleanText(item.sinopse,4000)||"Sinopse ainda não encontrada nas APIs gratuitas.";
+  const thumb=$("detail-thumb"); thumb.replaceChildren();
+  const poster=safePoster(item.poster);
+  if(poster){ const img=document.createElement("img"); img.src=poster; img.alt=`Capa de ${item.titulo}`; img.decoding="async"; img.referrerPolicy="no-referrer"; thumb.appendChild(img); }
+  else thumb.textContent="🎬";
+  const sel=$("detail-status"); sel.replaceChildren();
+  for(const [v,label] of Object.entries(STATUS)){ const o=document.createElement("option"); o.value=v; o.textContent=label; o.selected=item.status===v; sel.appendChild(o); }
+  const stars=$("detail-stars"); stars.replaceChildren();
+  for(let n=1;n<=5;n++){ const b=document.createElement("button"); b.type="button"; b.textContent="★";
+    b.className=Number(item.nota)>=n?"on":""; b.setAttribute("aria-label",`Dar nota ${n} para ${item.titulo}`);
+    b.setAttribute("aria-pressed",String(Number(item.nota)===n));
+    b.addEventListener("click",()=>updateDetail({nota:Number(item.nota)===n?null:n},Number(item.nota)===n?"Nota removida.":`Nota ${n} salva. ⭐`));
+    stars.appendChild(b); }
+  const episodic=item.tipo==="serie"||item.tipo==="anime";
+  $("detail-progress").hidden=!episodic;
+  if(episodic){
+    $("detail-season").value=item.temporada??"";
+    $("detail-episode").value=item.episodio??"";
+    $("detail-progress-label").textContent=progressLabel(item)?`Você parou em ${progressLabel(item)}.`:"Ainda sem episódio marcado.";
+  }
+}
+function openDetail(id){
+  detailId=id; $("detail-msg").textContent=""; fillDetail();
+  const dlg=$("dlg-detail"); if(!dlg.open) dlg.showModal();
+  const raw=items.find(i=>i.id===id);
+  if(raw){ const m=merged(raw); if(!m.poster||!m.sinopse){ const fake=document.createElement("article"); fake.dataset.id=id;
+    enrichCard(fake).then(()=>{ if(detailId===id&&dlg.open) fillDetail(); }).catch(()=>{}); } }
 }
 function render(reset=true){
   if(reset) shown=PAGE;
@@ -478,6 +526,28 @@ $("btn-add-manual").addEventListener("click",()=>{
   addTitle({titulo:title,tipo:$("add-type").value,ano:null,generos:[],sinopse:null,poster:null});
 });
 
+
+/* ---------- Detalhes / atalhos ---------- */
+$("detail-status").addEventListener("change",e=>updateDetail({status:e.target.value},"Status salvo. ✅"));
+$("detail-plus").addEventListener("click",()=>{ const item=currentDetail(); if(!item)return;
+  updateDetail({episodio:(Number(item.episodio)||0)+1,status:"assistindo"},`Episódio ${(Number(item.episodio)||0)+1} marcado. ▶`); });
+for(const [id,key] of [["detail-season","temporada"],["detail-episode","episodio"]]){
+  $(id).addEventListener("change",e=>{ const v=e.target.value===""?null:Math.max(0,Math.floor(Number(e.target.value)||0));
+    updateDetail({[key]:v},"Progresso salvo. ✅"); });
+}
+$("detail-share").addEventListener("click",async()=>{ const item=currentDetail(); if(!item)return;
+  const text=`${item.titulo}${item.ano?` (${item.ano})`:""} — ${typeLabel(item.tipo)} no meu CineRadar`;
+  try{ if(navigator.share) await navigator.share({title:item.titulo,text,url:location.href});
+    else { await navigator.clipboard.writeText(`${text}: ${location.href}`); $("detail-msg").textContent="Link copiado para compartilhar. 🔗"; } }
+  catch{} });
+$("btn-continue").addEventListener("click",()=>{ $("f-status").value="assistindo"; $("f-sort").value="assistindo"; render(); $("grid").scrollIntoView?.({behavior:"smooth",block:"start"}); });
+$("btn-clear-filters").addEventListener("click",()=>{ $("q").value=""; $("f-type").value="todos"; $("f-status").value="todos"; $("f-sort").value="titulo"; render(); });
+document.addEventListener("keydown",e=>{
+  const tag=document.activeElement?.tagName;
+  if(e.key==="/" && !["INPUT","SELECT","TEXTAREA"].includes(tag) && !document.querySelector("dialog[open]")){ e.preventDefault(); $("q").focus(); }
+});
+function showSkeleton(){ const grid=$("grid"); grid.replaceChildren(...Array.from({length:12},()=>{ const d=document.createElement("div"); d.className="skeleton"; d.setAttribute("aria-hidden","true"); return d; })); }
+
 /* ---------- Boot ---------- */
 for(const id of ["q","f-type","f-status","f-sort"])
   $(id).addEventListener(id==="q"?"input":"change",()=>render());
@@ -486,7 +556,7 @@ $("btn-pick").addEventListener("click",()=>{
   const pool=items.map(merged).filter(i=>i.status==="quero_assistir");
   banner(pool.length?`🎲 Escolha de hoje: ${pool[Math.floor(Math.random()*pool.length)].titulo}`:"Nenhum título em 'Quero assistir'.");
 });
-(async()=>{
+(async()=>{ showSkeleton();
   try{
     const res=await fetch(CATALOG_URL,{cache:"no-store"});
     if(!res.ok) throw new Error("HTTP "+res.status);

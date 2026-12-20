@@ -86,3 +86,9 @@ O **CineRadar** é um painel web estático (HTML/CSS/JS) para acompanhamento pes
   positivo/negativo (7 dias) para não repetir buscas.
 - **Páginas legais:** `src/privacidade.html` e `src/termos.html` (URL de privacidade pronta
   para publicar o app OAuth do Google), linkadas no rodapé e no cadastro.
+
+
+## Cards resumidos e detalhes (20/12/2026)
+- Card compacto: capa, título, ano/gêneros, começo da sinopse (3 linhas), status, progresso e nota se houver. Grade mais densa (mais títulos por tela, inclusive no celular).
+- Clique/toque ou Enter/Espaço no card abre o modal de detalhes: sinopse completa, status, nota 1–5 (clique de novo na mesma estrela remove), temporada/episódio com ajuste manual e botão +1 episódio, compartilhar.
+- Extras: atalho "Continuar assistindo", limpar filtros, ordenação "Continuar assistindo primeiro", skeleton enquanto o catálogo carrega e atalho de teclado `/` para buscar.

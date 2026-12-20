@@ -23,3 +23,9 @@ dados pessoais no Supabase.
   (resumos em `PRIVACIDADE.md` e `TERMOS.md`), conforme LGPD.
 - **SEO:** canonical, Open Graph/Twitter, JSON-LD `WebApplication`, `robots.txt` e
   `sitemap.xml` servidos da raiz do site publicado.
+
+
+## Cards resumidos e detalhes (20/12/2026)
+- Card compacto: capa, título, ano/gêneros, começo da sinopse (3 linhas), status, progresso e nota se houver. Grade mais densa (mais títulos por tela, inclusive no celular).
+- Clique/toque ou Enter/Espaço no card abre o modal de detalhes: sinopse completa, status, nota 1–5 (clique de novo na mesma estrela remove), temporada/episódio com ajuste manual e botão +1 episódio, compartilhar.
+- Extras: atalho "Continuar assistindo", limpar filtros, ordenação "Continuar assistindo primeiro", skeleton enquanto o catálogo carrega e atalho de teclado `/` para buscar.

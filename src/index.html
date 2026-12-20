@@ -52,8 +52,9 @@
     <input id="q" type="search" placeholder="Buscar título, gênero ou sinopse…" aria-label="Buscar" />
     <select id="f-type" aria-label="Tipo"><option value="todos">Todos os tipos</option><option value="filme">Filmes</option><option value="serie">Séries</option><option value="anime">Animes</option><option value="outro">Outros</option></select>
     <select id="f-status" aria-label="Status"><option value="todos">Todos os status</option><option value="quero_assistir">Quero assistir</option><option value="assistindo">Assistindo</option><option value="ja_assisti">Já assisti</option><option value="abandonado">Abandonado</option></select>
-    <select id="f-sort" aria-label="Ordenação"><option value="titulo">A–Z</option><option value="nota">Maior nota</option><option value="ano">Ano</option></select>
+    <select id="f-sort" aria-label="Ordenação"><option value="titulo">A–Z</option><option value="nota">Maior nota</option><option value="ano">Ano</option><option value="assistindo">Continuar assistindo primeiro</option></select>
   </section>
+  <div class="quick" aria-label="Atalhos"><button id="btn-continue" class="pill sec" type="button">▶ Continuar assistindo</button><button id="btn-clear-filters" class="pill ghost" type="button">Limpar filtros</button><span class="hint">Dica: pressione / para buscar · clique num card para detalhes</span></div>
   <main><section aria-label="Catálogo"><h2 class="sr-only">Catálogo de filmes, séries e animes</h2><div id="grid" class="grid"></div></section></main>
   <div class="pager"><button id="btn-more" class="pill sec" type="button">Carregar mais</button><span id="pager-label"></span></div>
   <footer><p>Catálogo: repositório pra-assistir · Capas/sinopses: AniList, Jikan, TVMaze e Wikipedia (APIs gratuitas, sem chave). Sem login, seus dados ficam neste aparelho; com login, sincronizam na sua conta.</p><nav aria-label="Informações legais"><a href="./privacidade.html">Privacidade</a> · <a href="./termos.html">Termos de uso</a> · <a href="./sitemap.xml">Mapa do site</a></nav></footer>
@@ -234,6 +235,28 @@
       <button class="pill ghost" value="close">Fechar</button>
     </div>
   </form>
+</dialog>
+
+<dialog id="dlg-detail" aria-labelledby="detail-title">
+  <div class="dlg detail">
+    <div class="detail-head"><div class="detail-thumb" id="detail-thumb"></div>
+      <div class="detail-meta"><span id="detail-kind" class="tag-static"></span><h2 id="detail-title">Detalhes</h2><p id="detail-sub" class="muted"></p><p id="detail-genres" class="genres"></p></div>
+    </div>
+    <p id="detail-syn" class="detail-syn"></p>
+    <label>Status <select id="detail-status"></select></label>
+    <div><span class="detail-label" id="detail-stars-label">Sua nota</span><div id="detail-stars" class="stars big" role="group" aria-labelledby="detail-stars-label"></div></div>
+    <div id="detail-progress" class="progress-box">
+      <span class="detail-label">Progresso</span>
+      <div class="progress-row">
+        <label>Temporada <input id="detail-season" type="number" min="0" max="999" inputmode="numeric" /></label>
+        <label>Episódio <input id="detail-episode" type="number" min="0" max="9999" inputmode="numeric" /></label>
+        <button id="detail-plus" class="pill sec" type="button">+1 episódio</button>
+      </div>
+      <p id="detail-progress-label" class="hint"></p>
+    </div>
+    <p id="detail-msg" class="muted" role="status" aria-live="polite"></p>
+    <div class="row"><button id="detail-share" class="pill sec" type="button">Compartilhar</button><button class="pill ghost" type="button" data-close>Fechar</button></div>
+  </div>
 </dialog>
 <script type="module" src="./app.js"></script>
 </body>
