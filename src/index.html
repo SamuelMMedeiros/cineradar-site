@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>CineRadar — Filmes, Séries e Animes</title>
+<meta name="description" content="Acompanhe filmes, séries e animes: status, notas, progresso, capas e sinopses." />
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https: data:; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self' https://raw.githubusercontent.com https://graphql.anilist.co https://api.jikan.moe https://api.tvmaze.com https://pt.wikipedia.org https://*.supabase.co wss://*.supabase.co; script-src 'self' https://cdn.jsdelivr.net;" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div><h1>🎬 CineRadar</h1><p id="sync-label">Carregando catálogo…</p></div>
+    <div class="actions">
+      <button id="btn-pick" class="pill cta" type="button">O que assistir?</button>
+      <button id="btn-add" class="pill sec" type="button">+ Adicionar título</button>
+      <button id="btn-auth" class="pill sec" type="button">Entrar</button>
+    </div>
+  </header>
+  <section class="stats" aria-label="Resumo">
+    <article class="card-stat"><span>Total</span><strong id="s-total">0</strong></article>
+    <article class="card-stat"><span>Assistindo</span><strong id="s-watch">0</strong></article>
+    <article class="card-stat"><span>Já assisti</span><strong id="s-done">0</strong></article>
+    <article class="card-stat"><span>Média</span><strong id="s-avg">—</strong></article>
+  </section>
+  <div id="banner" class="banner" role="status" hidden></div>
+  <section class="filters" aria-label="Filtros">
+    <input id="q" type="search" placeholder="Buscar título, gênero ou sinopse…" aria-label="Buscar" />
+    <select id="f-type" aria-label="Tipo"><option value="todos">Todos os tipos</option><option value="filme">Filmes</option><option value="serie">Séries</option><option value="anime">Animes</option><option value="outro">Outros</option></select>
+    <select id="f-status" aria-label="Status"><option value="todos">Todos os status</option><option value="quero_assistir">Quero assistir</option><option value="assistindo">Assistindo</option><option value="ja_assisti">Já assisti</option><option value="abandonado">Abandonado</option></select>
+    <select id="f-sort" aria-label="Ordenação"><option value="titulo">A–Z</option><option value="nota">Maior nota</option><option value="ano">Ano</option></select>
+  </section>
+  <main id="grid" class="grid"></main>
+  <div class="pager"><button id="btn-more" class="pill sec" type="button">Carregar mais</button><span id="pager-label"></span></div>
+  <footer><p>Catálogo: repositório pra-assistir · Capas/sinopses: AniList, Jikan, TVMaze e Wikipedia (APIs gratuitas, sem chave). Sem login, seus dados ficam neste aparelho; com login, sincronizam na sua conta.</p></footer>
+</div>
+<dialog id="dlg-auth">
+  <form method="dialog" class="dlg">
+    <h2>Entrar no CineRadar</h2>
+    <p id="auth-msg" class="muted"></p>
+    <button id="btn-google" class="pill cta wide" type="button">Entrar com Google</button>
+    <div class="sep">ou com e-mail</div>
+    <label>E-mail <input id="auth-email" type="email" autocomplete="email" /></label>
+    <label>Senha <input id="auth-pass" type="password" autocomplete="current-password" minlength="6" /></label>
+    <div class="row">
+      <button id="btn-login" class="pill sec" type="button">Entrar</button>
+      <button id="btn-signup" class="pill sec" type="button">Criar conta</button>
+      <button id="btn-logout" class="pill sec" type="button" hidden>Sair</button>
+      <button class="pill ghost" value="close">Fechar</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="dlg-add">
+  <form method="dialog" class="dlg">
+    <h2>Adicionar título</h2>
+    <label>Tipo <select id="add-type"><option value="filme">Filme</option><option value="serie">Série</option><option value="anime">Anime</option><option value="outro">Outro</option></select></label>
+    <label>Título <input id="add-title" type="text" placeholder="Ex.: Cowboy Bebop" /></label>
+    <button id="btn-search-api" class="pill sec wide" type="button">Buscar capa e sinopse</button>
+    <div id="add-results" class="results"></div>
+    <p class="muted">Não achou? Adicione manualmente só com o título.</p>
+    <div class="row">
+      <button id="btn-add-manual" class="pill cta" type="button">Adicionar manualmente</button>
+      <button class="pill ghost" value="close">Fechar</button>
+    </div>
+  </form>
+</dialog>
+<script type="module" src="./app.js"></script>
+</body>
+</html>
