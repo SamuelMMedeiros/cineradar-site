@@ -1,7 +1,7 @@
 import { SUPABASE_URL, SUPABASE_ANON_KEY, CATALOG_URL } from "./config.js";
 
 const KEY_OV = "cineradar_ov_v3";
-const KEY_META = "cineradar_meta_v1";
+const KEY_META = "cineradar_meta_v2_ptbr";
 const PAGE = 60;
 const STATUS = { quero_assistir:"Quero assistir", assistindo:"Assistindo", ja_assisti:"Já assisti", abandonado:"Abandonado" };
 const norm = s => String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
@@ -28,8 +28,8 @@ function saveMeta(){ try{ localStorage.setItem(KEY_META, JSON.stringify(metaCach
 /* ---------- Tema claro/escuro ---------- */
 const KEY_THEME = "cineradar_theme";
 
-const ICON_SUN = '<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
-const ICON_MOON = '<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.5 14.5A8.5 8.5 0 1 1 9.5 3.5a7 7 0 0 0 11 11z"/></svg>';
+const ICON_SUN = '<svg class="nav-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
+const ICON_MOON = '<svg class="nav-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.5 14.5A8.5 8.5 0 1 1 9.5 3.5a7 7 0 0 0 11 11z"/></svg>';
 function currentTheme(){ return document.documentElement.dataset.theme === "claro" ? "claro" : "escuro"; }
 function applyTheme(theme, { save=true, syncProfile=true } = {}){
   const t = theme === "claro" ? "claro" : "escuro";
@@ -224,7 +224,7 @@ function progressLabel(item){
 }
 
 /* Placeholder de capa sem emoji: gradiente da identidade + SVG + inicial/titulo. */
-const ICON_CLAPPER = '<svg class="ph-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 9.5 4.2 5a1.5 1.5 0 0 1 1.8-1.1L20 6.6a1.5 1.5 0 0 1 1.1 1.8L20.5 11"/><path d="m7.5 4.6 2.6 4M12.5 5.5l2.6 4M17.5 6.4l2.3 3.6"/><rect x="3" y="11" width="18" height="9" rx="1.5"/><path d="m10.5 13.8 4 1.7-4 1.7z" fill="currentColor" stroke="none"/></svg>';
+const ICON_CLAPPER = '<svg class="ph-icon" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 9.5 4.2 5a1.5 1.5 0 0 1 1.8-1.1L20 6.6a1.5 1.5 0 0 1 1.1 1.8L20.5 11"/><path d="m7.5 4.6 2.6 4M12.5 5.5l2.6 4M17.5 6.4l2.3 3.6"/><rect x="3" y="11" width="18" height="9" rx="1.5"/><path d="m10.5 13.8 4 1.7-4 1.7z" fill="currentColor" stroke="none"/></svg>';
 function posterPlaceholder(item, variant="card"){
   const ph=document.createElement("div");
   ph.className="poster-placeholder"+(variant==="mini"?" mini":"");
