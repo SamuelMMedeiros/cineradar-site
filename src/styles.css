@@ -322,3 +322,23 @@ svg{max-width:100%}
   #detail-plus{width:100%;justify-self:stretch}
   .dlg.detail .row .pill{flex:1}
 }
+
+/* ---------- Correção barra auth + menu flutuante do perfil ---------- */
+/* [hidden] precisa vencer display de .nav-btn/.pill etc. (causa do "Entrar" + avatar juntos) */
+[hidden]{display:none !important}
+.profile-menu-wrap{position:relative;flex:none}
+.profile-btn .chevron{width:16px;height:16px;opacity:.85}
+.profile-menu{position:absolute;top:calc(100% + 10px);right:0;z-index:80;width:min(300px,calc(100vw - 24px));
+  background:var(--dialog-bg);color:var(--text);border:1px solid var(--line);border-radius:18px;
+  box-shadow:0 18px 44px rgba(0,0,0,.38);padding:8px;display:flex;flex-direction:column;gap:2px}
+.profile-menu-head{display:flex;align-items:center;gap:10px;padding:10px 10px 12px;border-bottom:1px solid var(--line);margin-bottom:6px}
+.profile-menu-id{display:flex;flex-direction:column;min-width:0}
+.profile-menu-id strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.profile-menu-id .muted{font-size:.8rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.profile-menu-item{display:flex;align-items:center;width:100%;min-height:44px;padding:10px 12px;border:0;border-radius:12px;
+  background:transparent;color:inherit;font:inherit;font-weight:600;font-size:.92rem;text-align:left;cursor:pointer}
+.profile-menu-item:hover,.profile-menu-item:focus-visible{background:var(--panel);outline:2px solid var(--focus);outline-offset:-2px}
+.profile-menu-sep{height:1px;background:var(--line);margin:6px 4px}
+.profile-menu-item.danger-item{color:#ffb4b4}
+:root[data-theme="claro"] .profile-menu-item.danger-item{color:#b42318}
+@media(max-width:620px){.profile-menu{right:-4px}}
