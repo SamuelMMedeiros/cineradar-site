@@ -3,14 +3,14 @@
    quebrou a barra de navegação): HTML/CSS/JS e navegação são network-first
    com fallback para o cache só quando estiver offline. Ícones e imagens do
    próprio site usam cache-first. APIs e dados externos nunca são cacheados. */
-const CACHE = "cineradar-shell-v1";
+const CACHE = "cineradar-shell-v2";
 const SHELL = [
   "/",
   "/index.html",
-  "/styles.css?v=3",
-  "/app.js?v=3",
+  "/styles.css?v=5",
+  "/app.js?v=5",
   "/config.js",
-  "/theme-init.js?v=3",
+  "/theme-init.js?v=5",
   "/pwa.js",
   "/manifest.webmanifest",
   "/icons/icon-192.png",

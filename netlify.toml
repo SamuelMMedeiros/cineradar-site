@@ -2,10 +2,15 @@
   publish = "src"
   command = "python3 scripts/gerar_icones.py"
 
+# Netlify Functions (ex.: tmdb.mjs — chave TMDB_API_KEY só como variável de
+# ambiente no painel do Netlify, nunca no código/repo). Publish segue "src".
+[functions]
+  directory = "netlify/functions"
+
 [[headers]]
   for = "/*"
   [headers.values]
-    Content-Security-Policy = "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; img-src 'self' https: data:; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://raw.githubusercontent.com https://graphql.anilist.co https://api.jikan.moe https://api.tvmaze.com https://pt.wikipedia.org https://*.supabase.co wss://*.supabase.co; script-src 'self' https://cdn.jsdelivr.net; upgrade-insecure-requests"
+    Content-Security-Policy = "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; img-src 'self' https: data:; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://raw.githubusercontent.com https://graphql.anilist.co https://api.jikan.moe https://api.tvmaze.com https://pt.wikipedia.org https://www.wikidata.org https://*.supabase.co wss://*.supabase.co; script-src 'self' https://cdn.jsdelivr.net; upgrade-insecure-requests"
     Strict-Transport-Security = "max-age=31536000; includeSubDomains"
     X-Content-Type-Options = "nosniff"
     X-Frame-Options = "DENY"

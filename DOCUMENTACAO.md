@@ -133,3 +133,29 @@ O **CineRadar** é um painel web estático (HTML/CSS/JS) para acompanhamento pes
   com nome/e-mail, Meus dados, Editar perfil, tema, exportar dados e Sair;
   fecha com clique fora, Esc ou após escolher; setas/Home/End navegam.
 - CSS/JS versionados (`?v=4`) para não prender cache antigo.
+
+## 9. Atualização 21/12/2026 — Material 3 Expressive, metadados seguros e TMDb opcional
+- **Design M3 Expressive**: tema de cor padrão **Coral/Rubi Cinema**, com opções
+  Índigo/Azul, Âmbar/Dourado e Teal/Verde-petróleo em Aparência (barra superior,
+  sem precisar logar) e em Perfil > Preferências. Claro/escuro continua. Escolha
+  salva no aparelho (`cineradar_color_theme`) e, logado, na conta
+  (`user_metadata.color_theme`, aplicada ao entrar; conta vence o aparelho).
+  Tokens M3 (surface/container/primary), cantos 12–28px, elevação tonal,
+  animações spring com `prefers-reduced-motion` respeitado, contraste AA medido
+  nas 8 combinações. Ícones SVG estilo Material (sem emoji, sem fonte de ícone).
+- **Metadados com validação estrita** (correção de capas/sinopses erradas e de
+  conteúdo adulto): fim do fallback "primeiro resultado"; correspondência por
+  similaridade ≥ 0,85, ano ±1, mesmo tipo, homônimo ambíguo rejeitado (fica
+  placeholder). Filtro adulto em AniList (`isAdult:false`), Jikan (`sfw`, rating
+  Rx/R+), TVMaze/Wikipedia/Wikidata; capa de API só de domínios esperados.
+  Wikipedia pt-BR estrita (título + tipo) e **Wikidata** como fonte gratuita
+  complementar. Cache novo `cineradar_meta_v3_safe` (antigo apagado na carga);
+  metadado de API não é mais copiado para progresso/Supabase.
+- **Limpeza**: botão "Rebuscar capa/sinopse" no modal de detalhes e "Limpar
+  capas/sinopses antigas" em lote — apaga só o cache de metadados, sem tocar
+  status, notas ou episódios.
+- **TMDb opcional**: `netlify/functions/tmdb.mjs` lê `TMDB_API_KEY` da variável
+  de ambiente do Netlify; sem chave responde 501 e o site usa só as fontes
+  gratuitas. Para ativar: criar a variável no Netlify e fazer novo deploy.
+  Nenhuma chave no código. Testes: `node scripts/teste-correspondencia.mjs`
+  (34 casos). Assets versionados `?v=5`, service worker `cineradar-shell-v2`.

@@ -47,7 +47,8 @@ tudo sincroniza entre dispositivos. E o melhor: **não transmite conteúdo** —
 | 🪟 | **Detalhes completos** | Clique num card e veja sinopse inteira, status, nota, progresso e compartilhe o título |
 | ➕ | **Adicionar título já completo** | Buscou ou digitou só o nome? Capa, sinopse, ano e gêneros são preenchidos automaticamente |
 | 🇧🇷 | **Sinopse em português** | Preferência por sinopse da Wikipedia pt-BR e gêneros traduzidos — sem inventar texto |
-| 🌗 | **Tema claro e escuro** | Alternador na barra superior, preferência salva no aparelho e na conta |
+| 🌗 | **Tema claro e escuro + 4 cores** | Material 3 Expressive: Coral/Rubi (padrão), Índigo, Âmbar ou Teal, em Aparência; preferência salva no aparelho e na conta |
+| 🛡️ | **Capa/sinopse confiável** | Validação estrita de título/ano/tipo e filtro adulto: na dúvida, placeholder — nunca capa de outra obra. Botão "Rebuscar capa/sinopse" nos detalhes |
 | 👤 | **Conta sincronizada** | Login com Google ou e-mail/senha; visitante usa sem conta, com dados só no aparelho |
 | 📱 | **PWA + APK Android** | Instale na tela inicial ou baixe o APK e abra em tela cheia, como app |
 | 🎨 | **Sem capa, sem problema** | Placeholder desenhado com a identidade visual, inicial e título da obra |
