@@ -154,7 +154,7 @@ O **CineRadar** é um painel web estático (HTML/CSS/JS) para acompanhamento pes
 - **Limpeza**: botão "Rebuscar capa/sinopse" no modal de detalhes e "Limpar
   capas/sinopses antigas" em lote — apaga só o cache de metadados, sem tocar
   status, notas ou episódios.
-- **TMDb opcional**: `netlify/functions/tmdb.mjs` lê `TMDB_API_KEY` da variável
+- **TMDb API padrão** (decisão de 21/12; conta criada e chave configurada como variável no Netlify pelo dono): `netlify/functions/tmdb.mjs` lê `TMDB_API_KEY` da variável
   de ambiente do Netlify; sem chave responde 501 e o site usa só as fontes
   gratuitas. Para ativar: criar a variável no Netlify e fazer novo deploy.
   Nenhuma chave no código. Testes: `node scripts/teste-correspondencia.mjs`

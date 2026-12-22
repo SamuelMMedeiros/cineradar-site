@@ -407,7 +407,7 @@ async function searchWikidata(title,tipo="filme"){
   });
 }
 
-/* TMDb opcional via Netlify Function (chave só no servidor, variável
+/* TMDb (API padrão) via Netlify Function (chave só no servidor, variável
    TMDB_API_KEY). Sem chave a função responde 501 e paramos de tentar
    nesta sessão, caindo para as fontes gratuitas. O retorno é revalidado
    aqui também — servidor não é fonte de confiança cega. */
@@ -461,7 +461,7 @@ function sanitizeResults(list,tipo){
    strict:false é só p/ a lista manual "Adicionar título", onde quem
    escolhe é o usuário — mesmo assim adulto/desambiguação/capa fora da
    allowlist já foram removidos em sanitizeResults.
-   Ordem: TMDb (se configurado) -> fontes gratuitas por tipo, sem cruzar
+   Ordem (decisão 21/12): TMDb é a API padrão (pt-BR, via função) -> fontes gratuitas por tipo como fallback, sem cruzar
    tipo (filme nunca vem do TVMaze, série nunca do AniList etc.). */
 async function searchApis(tipo,title,opts={}){
   const strict=opts.strict!==false;
