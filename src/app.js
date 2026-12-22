@@ -412,14 +412,24 @@ async function searchWikidata(title,tipo="filme"){
    nesta sessão, caindo para as fontes gratuitas. O retorno é revalidado
    aqui também — servidor não é fonte de confiança cega. */
 let tmdbState="unknown"; /* unknown | on | off */
+let tmdbCooldownUntil=0; /* backoff em 429 (limite TMDb ~40 req/s, doc oficial) */
+const tmdbInflight=new Map(); /* deduplicação de buscas simultâneas iguais */
 async function searchTmdb(tipo,title,ano){
-  if(tmdbState==="off") return [];
+  if(tmdbState==="off" || Date.now()<tmdbCooldownUntil) return [];
+  const dedupKey=`${tipo}|${normalizeTitle(title)}|${ano||""}`;
+  if(tmdbInflight.has(dedupKey)) return tmdbInflight.get(dedupKey);
+  const promise=searchTmdbOnce(tipo,title,ano).finally(()=>tmdbInflight.delete(dedupKey));
+  tmdbInflight.set(dedupKey,promise);
+  return promise;
+}
+async function searchTmdbOnce(tipo,title,ano){
   const q=new URLSearchParams({titulo:title,tipo});
   if(ano) q.set("ano",String(ano));
   let r;
   try{ r=await fetch(`/.netlify/functions/tmdb?${q}`); }
   catch{ tmdbState="off"; return []; }
   if(r.status===501||r.status===204||r.status===404){ tmdbState="off"; return []; }
+  if(r.status===429){ const ra=Number(r.headers.get("Retry-After"))||60; tmdbCooldownUntil=Date.now()+Math.min(ra,300)*1000; return []; }
   if(!r.ok) return [];
   tmdbState="on";
   const j=await r.json().catch(()=>null);

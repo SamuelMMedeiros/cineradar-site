@@ -92,7 +92,9 @@ export default async (req) => {
       const r = await fetch(`https://api.themoviedb.org/3/${endpoint}?${params}`, {
         headers, signal: ctl.signal,
       });
-      if (!r.ok) return json({ configured: true, error: "tmdb_upstream", status: r.status, results: [] }, 502);
+      if (r.status === 429) return json({ configured: true, error: "tmdb_rate_limited", results: [] }, 429,
+          { "Retry-After": r.headers.get("Retry-After") || "60" });
+        if (!r.ok) return json({ configured: true, error: "tmdb_upstream", status: r.status, results: [] }, 502);
       data = await r.json();
     } finally {
       clearTimeout(timer);
@@ -135,6 +137,6 @@ export default async (req) => {
     .map(({ _genreIds, ...c }) => c);
 
   return json({ configured: true, results }, 200, {
-    "Cache-Control": "public, s-maxage=86400, stale-while-revalidate=604800",
+    "Cache-Control": results.length ? "public, s-maxage=86400, stale-while-revalidate=604800" : "public, s-maxage=3600, stale-while-revalidate=86400",
   });
 };

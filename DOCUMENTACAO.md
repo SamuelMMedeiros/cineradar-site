@@ -159,3 +159,13 @@ O **CineRadar** é um painel web estático (HTML/CSS/JS) para acompanhamento pes
   gratuitas. Para ativar: criar a variável no Netlify e fazer novo deploy.
   Nenhuma chave no código. Testes: `node scripts/teste-correspondencia.mjs`
   (34 casos). Assets versionados `?v=5`, service worker `cineradar-shell-v2`.
+- **Limites de API (agente api_limites, conferido 21/12/2026)**: TMDb documenta
+  teto aproximado de ~40 requisições/segundo (pode mudar; respeitar 429),
+  sem cota diária publicada no plano Developer gratuito. Consumo estimado:
+  enriquecimento preguiçoso só dos cards visíveis sem capa/sinopse, concorrência
+  4, cache local positivo 30 dias/negativo 24h, cache de borda da função
+  1 dia (positivo) / 1h (negativo), deduplicação de buscas iguais e backoff
+  com Retry-After em 429. Pior caso primeira abertura: ~60 chamadas em fila
+  de 4 (≈15/s no pico teórico, abaixo do teto); depois, perto de zero pelo
+  cache. Fallbacks gratuitos (Wikipedia/Wikidata/TVMaze/AniList/Jikan) só
+  quando o TMDb não acha correspondência confiável.
