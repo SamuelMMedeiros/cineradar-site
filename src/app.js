@@ -722,6 +722,9 @@ function render(reset=true){
   const grid=$("grid"); cardStagger=0;
   grid.replaceChildren(...filtered.slice(start,start+size).map(card)); animateCards=false;
   $("pager-label").textContent=`Página ${page} de ${pages} · ${filtered.length} títulos`;
+  const watching=items.map(merged).filter(i=>i.status==="assistindo").slice(0,12);
+  const strip=$("continue-strip");
+  if(strip){ strip.hidden=!watching.length; if(watching.length) $("continue-row").replaceChildren(...watching.map(card)); }
   $("btn-prev").disabled = page<=1;
   $("btn-next").disabled = page>=pages;
 }

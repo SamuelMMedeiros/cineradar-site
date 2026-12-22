@@ -515,3 +515,12 @@ dialog::backdrop { background:rgba(10,4,8,.55); backdrop-filter:blur(3px); }
 @media (min-width:561px) and (max-width:1024px){
   .grid{grid-template-columns:repeat(3,1fr);gap:16px}
 }
+
+/* Carrossel "Continuar assistindo": scroll-snap nativo (0 KB, sem biblioteca;
+   Embla ~7KB só se um dia precisar de autoplay/loop — decisão 21/12) */
+.continue-strip{margin:6px 0 18px}
+.continue-strip h2{font-size:1.15rem;margin:0 0 10px}
+.continue-row{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 12px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.continue-row::-webkit-scrollbar{display:none}
+.continue-row .card{flex:0 0 min(46vw,210px);scroll-snap-align:start}
+@media(min-width:561px){.continue-row .card{flex-basis:200px}}
