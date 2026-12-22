@@ -6,7 +6,9 @@ const KEY_OV = "cineradar_ov_v3";
    capa/sinopse erradas ou adultas aceitas pelo fallback antigo (res[0]). */
 const KEY_META = "cineradar_meta_v3_safe";
 const LEGACY_META_KEYS = ["cineradar_meta_v2_ptbr","cineradar_meta_v2","cineradar_meta_v1"];
-const PAGE = 60;
+/* Paginação (21/12): menos itens por tela no celular/tablet */
+const pageSize = () => window.innerWidth <= 560 ? 12 : window.innerWidth <= 1024 ? 24 : 36;
+const PAGE = 36;
 const STATUS = { quero_assistir:"Quero assistir", assistindo:"Assistindo", ja_assisti:"Já assisti", abandonado:"Abandonado" };
 const $ = id => document.getElementById(id);
 const load = (k,d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
@@ -161,7 +163,7 @@ function paintStrength(inputId,barId,labelId){ const v=$(inputId)?.value||"",sco
   if(bar){ bar.style.width=(score*20)+"%"; bar.dataset.score=String(score); }
   const label=labelId?$(labelId):null; if(label) label.textContent=v?`Força da senha: ${["muito fraca","fraca","razoável","boa","forte","excelente"][score]}. Use 8+ caracteres, com letras e números.`:"Use 8+ caracteres, com letras e números."; }
 
-let items = [], user = null, supabase = null, shown = PAGE, filtered = [];
+let items = [], user = null, supabase = null, page = 1, filtered = [];
 let overrides = load(KEY_OV, {});
 for(const k of LEGACY_META_KEYS){ try{ localStorage.removeItem(k); }catch{} }
 let metaCache = load(KEY_META, {});
@@ -712,11 +714,16 @@ function openDetail(id){
     enrichCard(fake).then(()=>{ if(detailId===id&&dlg.open) fillDetail(); }).catch(()=>{}); } }
 }
 function render(reset=true){
-  if(reset) shown=PAGE;
+  if(reset) page=1;
   computeFiltered();
-  const grid=$("grid"); cardStagger=0; grid.replaceChildren(...filtered.slice(0,shown).map(card)); animateCards=false;
-  $("pager-label").textContent=`${Math.min(shown,filtered.length)} de ${filtered.length}`;
-  $("btn-more").hidden = shown>=filtered.length;
+  const size=pageSize(), pages=Math.max(1,Math.ceil(filtered.length/size));
+  page=Math.min(Math.max(1,page),pages);
+  const start=(page-1)*size;
+  const grid=$("grid"); cardStagger=0;
+  grid.replaceChildren(...filtered.slice(start,start+size).map(card)); animateCards=false;
+  $("pager-label").textContent=`Página ${page} de ${pages} · ${filtered.length} títulos`;
+  $("btn-prev").disabled = page<=1;
+  $("btn-next").disabled = page>=pages;
 }
 
 /* ---------- Supabase Auth ---------- */
@@ -1130,7 +1137,10 @@ document.addEventListener("pointerdown", (e)=>{
 /* ---------- Boot ---------- */
 for(const id of ["q","f-type","f-status","f-sort"])
   $(id).addEventListener(id==="q"?"input":"change",()=>render());
-$("btn-more").addEventListener("click",()=>{ shown+=PAGE; render(false); });
+const goPage=(d)=>{ page+=d; animateCards=true; render(false); $("grid").scrollIntoView({behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"}); };
+$("btn-prev").addEventListener("click",()=>goPage(-1));
+$("btn-next").addEventListener("click",()=>goPage(1));
+let resizeTimer; window.addEventListener("resize",()=>{ clearTimeout(resizeTimer); resizeTimer=setTimeout(()=>render(false),250); });
 $("btn-pick").addEventListener("click",()=>{
   const pool=items.map(merged).filter(i=>i.status==="quero_assistir");
   banner(pool.length?`Escolha de hoje: ${pool[Math.floor(Math.random()*pool.length)].titulo}`:"Nenhum título em 'Quero assistir'.");

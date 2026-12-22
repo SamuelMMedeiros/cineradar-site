@@ -29,11 +29,11 @@
 <meta name="twitter:image" content="https://cineradar-site.netlify.app/og.svg" />
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"CineRadar","url":"https://cineradar-site.netlify.app/","applicationCategory":"EntertainmentApplication","operatingSystem":"Web","inLanguage":"pt-BR","description":"Painel para acompanhar filmes, séries e animes com status, notas, progresso, capas e sinopses.","offers":{"@type":"Offer","price":"0","priceCurrency":"BRL"}}</script>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; img-src 'self' https: data:; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://raw.githubusercontent.com https://graphql.anilist.co https://api.jikan.moe https://api.tvmaze.com https://pt.wikipedia.org https://www.wikidata.org https://*.supabase.co wss://*.supabase.co; script-src 'self' https://cdn.jsdelivr.net; upgrade-insecure-requests" />
-<script src="./theme-init.js?v=6"></script>
+<script src="./theme-init.js?v=7"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="./styles.css?v=6" />
+<link rel="stylesheet" href="./styles.css?v=7" />
 </head>
 <body>
 <header class="topbar">
@@ -81,7 +81,7 @@
   </section>
   <div class="quick" aria-label="Atalhos"><button id="btn-continue" class="pill sec" type="button"><svg class="btn-icon" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M8 5.5v13l11-6.5z"/></svg><span>Continuar assistindo</span></button><button id="btn-clear-filters" class="pill ghost" type="button">Limpar filtros</button><span class="hint">Dica: pressione / para buscar · clique num card para detalhes</span></div>
   <main><section aria-label="Catálogo"><h2 class="sr-only">Catálogo de filmes, séries e animes</h2><div id="grid" class="grid"></div></section></main>
-  <div class="pager"><button id="btn-more" class="pill sec" type="button">Carregar mais</button><span id="pager-label"></span></div>
+  <nav class="pager" aria-label="Paginação do catálogo"><button id="btn-prev" class="pill sec" type="button">← Anterior</button><span id="pager-label" aria-live="polite"></span><button id="btn-next" class="pill sec" type="button">Próxima →</button></nav>
   <footer><p>Catálogo: repositório pra-assistir · Capas/sinopses: AniList, Jikan, TVMaze, Wikipedia e Wikidata (e TMDb, se configurado) (APIs gratuitas, sem chave). Sem login, seus dados ficam neste aparelho; com login, sincronizam na sua conta.</p><nav aria-label="Informações legais"><a href="./privacidade.html">Privacidade</a> · <a href="./termos.html">Termos de uso</a> · <a href="./sitemap.xml">Mapa do site</a></nav></footer>
 </div>
 
@@ -317,7 +317,7 @@
     <div class="row"><button id="detail-share" class="pill sec" type="button">Compartilhar</button><button class="pill ghost" type="button" data-close>Fechar</button></div>
   </div>
 </dialog>
-<script type="module" src="./app.js?v=6"></script>
+<script type="module" src="./app.js?v=7"></script>
 <script src="./pwa.js" defer></script>
 </body>
 </html>
