@@ -629,8 +629,10 @@ function posterPlaceholder(item, variant="card"){
   if(variant!=="mini"){ const name=document.createElement("span"); name.className="ph-title"; name.textContent=title; ph.appendChild(name); }
   return ph;
 }
+let cardStagger=0; let animateCards=true;
 function card(item){
   const el=document.createElement("article"); el.className="card"; el.dataset.id=item.id;
+  if(animateCards){ el.classList.add("card-enter"); el.style.setProperty("--i", String(Math.min(cardStagger++, 14))); }
   el.tabIndex=0; el.setAttribute("role","button"); el.setAttribute("aria-haspopup","dialog");
   el.setAttribute("aria-label",`Ver detalhes de ${item.titulo}`);
   const thumb=document.createElement("div"); thumb.className="thumb";
@@ -702,7 +704,7 @@ function openDetail(id){
 function render(reset=true){
   if(reset) shown=PAGE;
   computeFiltered();
-  const grid=$("grid"); grid.replaceChildren(...filtered.slice(0,shown).map(card));
+  const grid=$("grid"); cardStagger=0; grid.replaceChildren(...filtered.slice(0,shown).map(card)); animateCards=false;
   $("pager-label").textContent=`${Math.min(shown,filtered.length)} de ${filtered.length}`;
   $("btn-more").hidden = shown>=filtered.length;
 }
@@ -1101,6 +1103,19 @@ function showSkeleton(){ const grid=$("grid"); grid.replaceChildren(...Array.fro
     add.after(b);
   }
 })();
+
+/* Ripple M3 Expressive: delegado, só transform/opacity, respeita reduced-motion */
+document.addEventListener("pointerdown", (e)=>{
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const host=e.target.closest(".pill,.nav-btn,.color-option,.card");
+  if(!host) return;
+  host.classList.add("ripple-host");
+  const r=host.getBoundingClientRect(), d=Math.max(r.width,r.height);
+  const span=document.createElement("span"); span.className="ripple";
+  span.style.width=span.style.height=d+"px";
+  span.style.left=(e.clientX-r.left-d/2)+"px"; span.style.top=(e.clientY-r.top-d/2)+"px";
+  host.appendChild(span); setTimeout(()=>span.remove(), 560);
+});
 
 /* ---------- Boot ---------- */
 for(const id of ["q","f-type","f-status","f-sort"])

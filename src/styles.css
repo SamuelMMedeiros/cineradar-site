@@ -148,8 +148,7 @@ body {
 
 @media (hover: hover) and (pointer: fine) {
   .pill:hover { opacity: 0.92; transform: translateY(-1px); }
-  .card:hover { transform: translateY(-3px); }
-}
+  }
 
 .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 18px; }
 .card-stat { background: var(--panel); border: 1px solid var(--line); border-radius: 20px; padding: 16px; }
@@ -477,4 +476,29 @@ input, select { border-radius: var(--radius-m); min-height: 44px; }
     animation-iteration-count: 1 !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* ===== M3 Expressive: movimento, ripple e state layers (21/12/2026) ===== */
+/* Entrada escalonada dos cards (só transform/opacity; atraso via --i no JS) */
+@keyframes card-in { from { opacity: 0; transform: translateY(16px) scale(.98); } to { opacity: 1; transform: none; } }
+.card.card-enter { animation: card-in 420ms var(--ease-spring) backwards; animation-delay: calc(var(--i, 0) * 28ms); }
+/* State layers M3: hover/foco/pressionado com véu da cor do conteúdo */
+.pill, .nav-btn, .color-option, .profile-menu button, .card { position: relative; }
+.pill::after, .nav-btn::after { content:""; position:absolute; inset:0; border-radius:inherit; background:currentColor; opacity:0; transition:opacity 180ms var(--ease-emphasized); pointer-events:none; }
+@media (hover:hover) and (pointer:fine){ .pill:hover::after, .nav-btn:hover::after { opacity:.08; } .card:hover { transform: translateY(-3px); } }
+.pill:focus-visible::after, .nav-btn:focus-visible::after { opacity:.12; }
+.pill:active::after, .nav-btn:active::after { opacity:.16; }
+.pill:active, .nav-btn:active { transform: scale(.97); }
+.card:hover { transform: translateY(-3px); }
+.card:active { transform: scale(.99); }
+/* Ripple M3 (span criado no clique pelo app.js; só transform/opacity) */
+.ripple-host { overflow: hidden; }
+.ripple { position:absolute; border-radius:50%; background:currentColor; opacity:.22; transform:scale(0); pointer-events:none; animation:ripple 520ms var(--ease-emphasized) forwards; }
+@keyframes ripple { to { transform:scale(2.6); opacity:0; } }
+/* Modal e menu: entrada spring já definida; backdrop suave */
+dialog::backdrop { background:rgba(10,4,8,.55); backdrop-filter:blur(3px); }
+@media (prefers-reduced-motion: reduce) {
+  .card { animation: none; }
+  .ripple { display: none; }
+  .card:hover, .card:active, .pill:active, .nav-btn:active, .color-option:active, .mode-option:active { transform: none; }
 }

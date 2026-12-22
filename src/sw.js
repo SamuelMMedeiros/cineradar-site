@@ -7,10 +7,10 @@ const CACHE = "cineradar-shell-v2";
 const SHELL = [
   "/",
   "/index.html",
-  "/styles.css?v=5",
-  "/app.js?v=5",
+  "/styles.css?v=6",
+  "/app.js?v=6",
   "/config.js",
-  "/theme-init.js?v=5",
+  "/theme-init.js?v=6",
   "/pwa.js",
   "/manifest.webmanifest",
   "/icons/icon-192.png",
